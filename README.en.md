@@ -53,7 +53,9 @@ All four cars wear pearl white here so you can compare their silhouettes. The [G
 - **Tune for the circuit.** Press **T** to swap wheels, wings and liveries. Select **纯色** to hide numbers and graphics. Try the mountain setup for more grip and stronger brakes, or the race setup for speed on the bridge. Each car keeps its own configuration.
 - **Plan a comeback.** A pulse pickup returns after two seconds. A rival traveling at 200 km/h covers about 278 meters in five seconds, still within the pulse’s 400-meter range. Save some nitro for the pass.
 
-[Coastal showroom](docs/turntable.jpg) · [Headlights](docs/front.jpg) · [Brakes and wheels](docs/macro.jpg) · [Workshop](docs/garage.jpg) · [Ghost replay](docs/ghost.jpg)
+Press **V**, then **2** to compare the [headlights](docs/headlights.jpg) or **4** to inspect the [taillights and exhausts](docs/taillights.jpg). Hold **Shift** on Night Express to see the [nitro flames reflected on wet asphalt](docs/nitro.jpg).
+
+[Coastal showroom](docs/turntable.jpg) · [Brakes and wheels](docs/macro.jpg) · [Workshop](docs/garage.jpg) · [Ghost replay](docs/ghost.jpg)
 
 ## Under the hood
 

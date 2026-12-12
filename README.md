@@ -60,7 +60,9 @@
 - **再调车。** 按 **T** 更换轮毂、尾翼和拉花。选择「纯色」可以隐藏车号和图案。连续弯里想更晚刹车，可以试试山路调校。想在大桥上拉开距离，可以换竞速调校。每款车单独保存方案。
 - **落后时选好路线。** 对手刚拿走干扰脉冲，2 秒后原处就会补上。前车以 200 km/h 行驶时，5 秒能跑约 278 米，仍在 400 米射程内。留一点氮气，等它减速时超车。
 
-[日间展台](docs/turntable.jpg) · [查看车头特写](docs/front.jpg) · [轮毂与制动细节](docs/macro.jpg) · [车库改装](docs/garage.jpg) · [道具与补给规则](docs/guide.md#补给与走线)
+按 **V** 进入特写，按 **2** 对比[四车前灯](docs/headlights.jpg)，按 **4** 查看[尾灯与排气口](docs/taillights.jpg)。在夜雨高速上按住 **Shift**，可以看到[氮气尾焰和湿路倒影](docs/nitro.jpg)。
+
+[日间展台](docs/turntable.jpg) · [轮毂与制动细节](docs/macro.jpg) · [车库改装](docs/garage.jpg) · [道具与补给规则](docs/guide.md#补给与走线)
 
 ## 技术实现
 

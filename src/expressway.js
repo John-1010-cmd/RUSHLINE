@@ -42,6 +42,7 @@ function asphalt(){
   noise.needsUpdate=true
   const cars=Array.from({length:6},()=>new T.Vector4())
   const uniforms={
+    jets:{value:new T.Vector4()},
     grain:{value:noise},lap:{value:LENGTH},origin:{value:0},lanes:{value:cars},
     interval:{value:spacing},clock:{value:0},eye:{value:0},
   }
@@ -58,7 +59,7 @@ function asphalt(){
       }`,
     fragmentShader:`
       uniform sampler2D grain;
-      uniform vec4 lanes[6];
+      uniform vec4 lanes[6],jets;
       uniform float lap,origin,interval,clock,eye;
       varying vec2 strip;
       varying float depth;
@@ -106,8 +107,21 @@ function asphalt(){
           if(car.w>0.&&ahead>0.&&ahead<11.){
             float offset=x-car.x+broken*.39;
             float red=spot((abs(offset)-.72)*3.9)*spot((ahead-1.2)*.4);
-            rgb+=vec3(1.,.036,.009)*red*car.w*(.4+wet)*roadgrain;
+            float glow=i==0?1.-.79*jets.x:1.;
+            rgb+=vec3(1.,.036,.009)*red*car.w*glow*(.4+wet)*roadgrain;
           }
+        }
+        // Split the spray of blue light across both banks of tailpipes.
+        // The local road coordinates rotate with the car during a slide.
+        if(jets.x>0.&&gap<0.&&gap> -7.5){
+          vec2 rear=vec2(x-lanes[0].x,-gap);
+          vec2 axis=vec2(-sin(lanes[0].z),cos(lanes[0].z));
+          float along=dot(rear,axis)-jets.z;
+          float crossJet=abs(dot(rear,vec2(axis.y,-axis.x))+broken*.16)-jets.y;
+          float core=spot(crossJet*6.)*spot((along-.45-jets.w+splash*.055)*2.35);
+          float spill=spot(crossJet*2.6)*spot((along-.72-splash*.18)*1.6);
+          float energy=jets.x*(.22+wet*.88)*roadgrain*smoothstep(-.4,.18,along);
+          rgb+=vec3(.015,.4,1.)*core*energy*1.32+vec3(.02,.1,.56)*spill*energy;
         }
         rgb+=vec3(.19,.29,.42)*smoothstep(38.,240.,depth)*.48;
         rgb=mix(rgb,vec3(.018,.04,.087),smoothstep(95.,430.,depth));
@@ -115,8 +129,11 @@ function asphalt(){
         #include <colorspace_fragment>
       }`,
   })
-  function update(race,t,menu){
+  function update(race,t,menu,jets){
     const p=race.player
+    const [sx,sy,sz]=p.spec.scale
+    const a=jets.outlets[0],b=jets.outlets[jets.outlets.length/2-1]
+    uniforms.jets.value.set(menu?0:jets.intensity,Math.abs(a.x+b.x)*sx*.5,(a.z+b.z)*sz*.5,a.y*sy)
     uniforms.origin.value=menu?47:wrap(p.d)
     uniforms.eye.value=menu?5:p.x
     uniforms.clock.value=t
@@ -248,10 +265,10 @@ export function expressway(group){
   const skyline=buildSkyline(group),rain=makeRain(group)
   return {
     env:environment(),
-    draw(race,t,camera,level,menu){
+    draw(race,t,camera,level,menu,jets){
       showDeck(camera)
       skyline(t,camera)
-      road.update(race,t,menu)
+      road.update(race,t,menu,jets)
       rain(race,t,camera,level,menu)
     },
   }

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {box,canvasTexture,mesh,surface,unlit,matte} from './geometry.js'
+import {box,canvasTexture,cylinder,mesh,surface,unlit,matte} from './geometry.js'
 
 const metal=(color,metalness=.55,roughness=.25,options={})=>
   new T.MeshStandardMaterial({color,metalness,roughness,...options})
@@ -40,21 +40,22 @@ export function finishMaterials(){
     projector:metal(0x1a324b,.72,.11,{envMapIntensity:1.63}),
     lens:metal(0x5a7087,.45,.09,{transparent:true,opacity:.2,depthWrite:false,envMapIntensity:1.85}),
     silver:metal(0xbac4d3,.87,.19),
+    amber:unlit(0xffbf51,{toneMapped:false}),amberGlow:aura(0xffae43),
     frontGlow:aura(0xa7deff),rearGlow:aura(0xff230e),
     belt:metal(0xc33919,.05,.59),fabric:metal(0x32343b,.04,.8),
   }
 }
 
-function ring(g,material,x,y,z,radius,tube){
+export function ring(g,material,x,y,z,radius,tube){
   return mesh(g,new T.TorusGeometry(radius,tube,7,40),material,x,y,z)
 }
-function wash(g,material,x,y,z,w,h,front=false){
+export function wash(g,material,x,y,z,w,h,front=false){
   mesh(g,new T.PlaneGeometry(w,h),material,x,y,z).rotation.y=front?Math.PI:0
 }
 
 // Nested rounded contours form the outside rim, bevel and recessed inner edge.
 // Width and height describe the outside contour, d is the inset on each edge.
-function bezel(g,material,x,y,z,width,height,r,profile,front=false){
+export function bezel(g,material,x,y,z,width,height,r,profile,front=false){
   const rows=profile.map(([d,depth])=>{
     const points=[]
     for(let i=0;i<4;i++){
@@ -73,117 +74,9 @@ function bezel(g,material,x,y,z,width,height,r,profile,front=false){
   if(front)rim.rotation.y=Math.PI
 }
 
-export function lamps(g,spec,m,{cylinder,rounded,line}){
-  const {lights,black,trim,finish:f}=m
+export function rearTrim(g,spec,{trim,finish:f}){
   const v8=spec.id==='v8',nova=spec.id==='nova',rally=spec.id==='rally'
-  function projector(x,y,z,r,auxiliary=false){
-    // A turned reflector sits behind a convex optical element.
-    const lathe=(mat,points)=>{
-      const shape=points.map(([radius,d])=>new T.Vector2(radius*r,d*r))
-      mesh(g,new T.LatheGeometry(shape,40),mat,x,y,z).rotation.x=-Math.PI/2
-    }
-    cylinder(g,f.housing,x,y,z+.015,r*1.107,.032)
-    lathe(f.silver,[[1.07,-.075],[1.049,.092],[1,.116],[.966,.116],[.934,.03],[.89,.018]])
-    lathe(f.silver,[[.73,.058],[.67,.047],[.62,.006],[.59,.009],[.532,.102],[.51,.104]])
-    ring(g,f.bright,x,y,z-r*.091,r*.832,r*(auxiliary?.032:.048))
-    for(let k=0;k<16;k++){
-      const a=k*Math.PI/8
-      box(g,f.housing,x+Math.cos(a)*r*.83,y+Math.sin(a)*r*.83,z-r*.139,
-        r*.115,r*.023,.0018).rotation.z=a
-    }
-    const lens=mesh(g,new T.SphereGeometry(r*.515,24,12),f.projector,x,y,z-r*.084)
-    lens.scale.z=.476
-    lathe(f.bright,[[.188,.31],[.16,.343],[.001,.349]])
-    lathe(f.lens,[[.99,.117],[.955,.23],[.855,.313],[.667,.35],[.39,.379],[.001,.39]])
-    wash(g,f.frontGlow,x,y,z-r*.411,r*5.6,r*4.28,true)
-  }
-  if(v8){
-    rounded(g,f.housing,0,.61,-2.198,1.917,.231,.171,.062)
-  }
-  if(nova){
-    rounded(g,f.lens,0,.89,2.335,1.936,.07,.042,.02)
-    for(let k=-16;k<=16;k++)box(g,lights.ruby,k*.056,.892,2.348,.002,.042,.003)
-  }
   for(const s of [-1,1]){
-    if(v8){
-      for(const x of [.537,.784])projector(x*s,.612,-2.307,.089)
-    }else{
-      rounded(g,f.housing,.658*s,.63,-2.212,.574,.181,.17,.047)
-      bezel(g,trim,s*.658,.63,-2.297,.564,.175,.04,[[0,-.019],[.004,.01],[.012,.012],[.018,0]],true)
-      bezel(g,f.silver,s*.658,.63,-2.31,.551,.163,.034,[[0,-.003],[.002,0],[.004,-.003]],true)
-      if(nova){
-        for(const x of [.516,.635,.754]){
-          const start=x*s
-          const sweep=(height,offset,z)=>[start+s*(.052*(height-.577)/.095+offset),height,z]
-          line(g,f.silver,[sweep(.571,-.008,-2.302),sweep(.67,-.008,-2.302)],.019)
-          line(g,f.projector,[sweep(.571,-.004,-2.307),sweep(.67,-.004,-2.307)],.016)
-          line(g,f.bright,[sweep(.577,0,-2.319),sweep(.669,0,-2.319)],.009)
-          for(let k=0;k<4;k++){
-            box(g,f.bright,...sweep(.581+k*.026,.031,-2.307),.024,.008,.012)
-          }
-          wash(g,f.frontGlow,start+s*.023,.625,-2.336,.222,.28,true)
-        }
-        line(g,f.bright,[[s*.432,.685,-2.305],[s*.766,.689,-2.303],[s*.897,.665,-2.303]],.006)
-        rounded(g,f.lens,s*.658,.63,-2.307,.55,.162,.057,.028)
-      }else if(rally){
-        projector(.693*s,.631,-2.308,.067)
-        for(const x of [.522,.551,.58])box(g,lights.pink,s*x,.632,-2.306,.018,.11,.012)
-        for(const y of [.59,.63,.67])box(g,f.bright,s*.805,y,-2.306,.066,.012,.008)
-      }else{
-        for(const x of [.543,.744])projector(x*s,.637,-2.308,.059)
-        line(g,f.bright,[[s*.429,.587,-2.311],[s*.465,.568,-2.311],[s*.695,.568,-2.311],
-          [s*.814,.569,-2.311],[s*.858,.587,-2.311]],.005)
-      }
-      for(let i=0;i<4;i++)box(g,lights.pink,s*.887,.6+i*.018,-2.305,.018,.009,.009)
-    }
-    if(rally)for(const x of [.131,.373]){
-      cylinder(g,black,x*s,.525,-2.316,.112,.139)
-      projector(x*s,.525,-2.39,.091,true)
-      for(const n of [-1,1])box(g,trim,s*x+n*.039,.525,-2.432,.007,.158,.009)
-    }
-    if(nova){
-      for(let i=0;i<4;i++){
-        const x=s*(.645+i*.083)
-        box(g,lights.pink,x,.813,2.339,.009,.116,.004).rotation.z=-s*.57
-      }
-      wash(g,f.rearGlow,s*.724,.889,2.361,.81,.256)
-    }else if(v8){
-      for(let i=0;i<3;i++){
-        const x=s*(.546+i*.149)
-        bezel(g,f.housing,x,.836,2.334,.123,.263,.022,[[0,-.02],[.005,.011],[.011,.012],[.016,.004]])
-        for(let j=-4;j<=4;j++){
-          box(g,lights.ruby,x,.836+j*.021,2.355,.06,.0026,.004)
-        }
-        rounded(g,f.lens,x,.836,2.348,.093,.224,.029,.014)
-        wash(g,f.rearGlow,x,.836,2.365,.264,.464)
-      }
-    }else if(rally){
-      bezel(g,f.housing,s*.813,.862,2.308,.367,.394,.044,[[0,-.045],[.008,.014],[.019,.017],[.024,.003]])
-      for(let j=0;j<3;j++){
-        const y=.745+.104*j
-        box(g,lights.pink,.828*s,y,2.336,.238,.009,.004)
-        for(let i=-4;i<=4;i++)box(g,lights.ruby,s*(.828+.028*i),y,2.339,.003,.056,.003)
-      }
-      rounded(g,f.lens,.816*s,.862,2.327,.316,.346,.035,.017)
-      wash(g,f.rearGlow,s*.83,.865,2.352,.51,.532)
-    }else{
-      for(const i of [0,1]){
-        const x=s*(.554+.265*i),r=i?.101:.09
-        ring(g,f.housing,x,.848,2.314,r*1.05,.009)
-        ring(g,f.silver,x,.848,2.318,r*1.1,.0024)
-        for(let j=0;j<24;j++){
-          const a=j*Math.PI/12
-          box(g,lights.ruby,x+Math.cos(a)*r*.82,.848+Math.sin(a)*r*.82,2.335,
-            r*.33,.003,.004).rotation.z=a
-        }
-        ring(g,lights.pink,x,.848,2.334,r*.7,.0025)
-        ring(g,lights.red,x,.848,2.334,r*.42,.005)
-        const cover=mesh(g,new T.SphereGeometry(r*1.025,32,8,0,Math.PI*2,0,Math.PI/2),f.lens,x,.848,2.318)
-        cover.rotation.x=Math.PI/2
-        cover.scale.y=.35
-        wash(g,f.rearGlow,x,.848,2.356,.46,.46)
-      }
-    }
     const outlets=v8?[[.738,2.423,.102]]:rally?[[.762,2.418,.095]]:nova?[]:[[.616,2.365,.074],[.78,2.365,.074]]
     for(const [x,z,r] of outlets){
       const y=rally?.296:.285

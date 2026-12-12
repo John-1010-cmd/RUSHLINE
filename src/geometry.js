@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 export const V = (x=0,y=0,z=0)=>new T.Vector3(x,y,z)
 const palette = new Map()
 function tint(value){
@@ -25,6 +26,15 @@ export function mesh(parent,geo,mat,x=0,y=0,z=0) {
 }
 export function box(parent,mat,x,y,z,w,h,d) {
   return mesh(parent,new T.BoxGeometry(w,h,d),mat,x,y,z)
+}
+export function rounded(parent,mat,x,y,z,w,h,l,r=.025) {
+  return mesh(parent,new RoundedBoxGeometry(w,h,l,parent.userData.simple?1:2,r),mat,x,y,z)
+}
+export function cylinder(parent,mat,x,y,z,r,l,axis='z',seg=32) {
+  const part=mesh(parent,new T.CylinderGeometry(r,r,l,seg),mat,x,y,z)
+  if(axis==='z')part.rotation.x=Math.PI/2
+  else part.rotation.z=Math.PI/2
+  return part
 }
 export function surface(parent,mat,rows,reverse=false){
   const geo=new T.BufferGeometry(), positions=[], uv=[], indices=[]

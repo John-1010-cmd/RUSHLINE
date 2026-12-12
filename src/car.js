@@ -1,12 +1,14 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { Batch, V, box, mesh, surface, matte, unlit } from './geometry.js'
+import { Batch, V, box, mesh, surface, matte, unlit, rounded, cylinder } from './geometry.js'
 import { carTextures } from './paint.js'
 import { lerp } from './track.js'
 import { cars, rivals } from './garage.js'
 import { aero, details, graphics } from './parts.js'
-import { finishMaterials, lamps, cockpit } from './finish.js'
+import { finishMaterials, rearTrim, cockpit } from './finish.js'
+import { exhaustJets } from './exhaust.js'
+import { headLights } from './headlights.js'
+import { tailLights } from './taillights.js'
 import { wheelBuilder } from './wheels.js'
 import { fascia } from './grilles.js'
 import { coachwork, contour, doors } from './coachwork.js'
@@ -15,15 +17,6 @@ import { gtCabin } from './gt-cabin.js'
 
 const wheelZ=[-1.397,1.376]
 const metal=(color,metalness=.65,roughness=.32)=>new T.MeshStandardMaterial({color,metalness,roughness,side:T.DoubleSide})
-function rounded(parent,mat,x,y,z,w,h,l,r=.025) {
-  return mesh(parent,new RoundedBoxGeometry(w,h,l,parent.userData.simple?1:2,r),mat,x,y,z)
-}
-function cylinder(parent,mat,x,y,z,r,l,axis='z',seg=32) {
-  const part=mesh(parent,new T.CylinderGeometry(r,r,l,seg),mat,x,y,z)
-  if(axis==='z')part.rotation.x=Math.PI/2
-  else part.rotation.z=Math.PI/2
-  return part
-}
 function line(parent,mat,pts,r=.008) {
   const geo=new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(v=>V(...v))),Math.max(5,pts.length*2),r,5,false)
   mesh(parent,geo,mat)
@@ -203,7 +196,7 @@ function tail(g,paint,black,trim,chrome,lights,tex,detail,spoiler){
   rounded(g,paint,0,.531,2.066,2.051,.541,.381,.139)
   rounded(g,paint,0,.376,2.023,1.998,.281,.42,.112)
   rounded(g,paint,0,.875,2.081,2.036,.345,.333,.116)
-  rounded(g,black,0,.842,2.227,1.963,.289,.098,.046)
+  rounded(g,black,0,.839,2.227,1.994,.347,.098,.046)
   rounded(g,trim,0,.681,2.248,1.608,.017,.018,.006)
   rounded(g,black,0,.298,2.206,1.871,.276,.148,.062)
   rounded(g,black,0,.171,2.193,2.063,.076,.205,.026)
@@ -212,19 +205,7 @@ function tail(g,paint,black,trim,chrome,lights,tex,detail,spoiler){
   for(let i=-2;i<=2;i++)box(g,trim,i*.177,.232,2.27,.025,.166,.12)
   const ring=(mat,x,y,z,r,t)=>mesh(g,new T.TorusGeometry(r,t,8,36),mat,x,y,z)
   for(const n of [-1,1]){
-    for(const i of [0,1]){
-      const x=n*(.554+.265*i),y=.848,r=i?.101:.09
-      cylinder(g,trim,x,y,2.28,r+.025,.038)
-      cylinder(g,lights.ruby,x,y,2.304,r,.023)
-      ring(lights.red,x,y,2.318,r*.819,.017)
-      if(detail){
-        ring(lights.pink,x,y,2.326,r*.835,.005)
-        cylinder(g,lights.center,x,y,2.319,r*.53,.008)
-        ring(lights.ruby,x,y,2.326,r*.35,.004)
-      }
-    }
     if(!detail)rounded(g,lights.red,n*.798,.482,2.259,.217,.032,.026,.01)
-    rounded(g,lights.white,n*.358,.826,2.282,.087,.038,.013,.006)
     for(const i of [0,1]){
       const x=n*(.616+.164*i)
       cylinder(g,chrome,x,.285,2.292,.077,.122)
@@ -258,15 +239,12 @@ function tail(g,paint,black,trim,chrome,lights,tex,detail,spoiler){
   }
   if(detail) for(let j=0;j<4;j++) box(g,chrome,.528+j*.055,.624,2.257,.039,.024,.012).rotation.z=-.21
 }
-function nose(g,paint,trim,black,lights,section) {
+function nose(g,paint,trim,black,section) {
   rounded(g,paint,0,.401,-2.064,1.949,.45,.413,.151)
   if(g.userData.simple)rounded(g,black,0,.338,-2.267,1.64,.22,.052,.025)
   if(g.userData.simple)rounded(g,trim,0,.174,-2.154,2.04,.079,.359,.021)
   for(const n of [-1,1]){
-    if(g.userData.simple){
-      rounded(g,black,n*.662,.63,-2.188,.546,.174,.139,.057).rotation.y=-n*.22
-      rounded(g,lights.white,n*.662,.632,-2.244,.471,.089,.098,.039).rotation.y=-n*.22
-    }
+
     if(g.userData.simple)box(g,paint,n*.481,.335,-2.279,.059,.218,.052).rotation.z=-n*.25
     if(!g.userData.simple){
       const seam=[-2.19,-2.14,-2.08,-2,-1.88,-1.74,-1.62,-1.49,-1.32,-1.22,-1.1,-.95,-.866]
@@ -313,9 +291,20 @@ function distantCar(root,color,material,id) {
     b.quad(V(.76*n,height,-.29),V(.76*n,height,back),V(.9*n,.97,back+.5),V(.9*n,.97,-1.1),0x172a40)
     if(id==='gt')b.block(V(n*.71,1.15,1.94),.054,.3,.18,dark)
     for(const z of wheelZ)b.block(V(n*.89,.391,z),.284,.777,.81,dark)
-    for(const x of [.55,.82])b.block(V(x*n,.85,2.23),.188,.18,.022,0xff2119)
+    // Keep the silhouettes readable when the detailed lamp mesh switches off.
+    const light=(x,y,w,h)=>b.block(V(n*x,y,2.23),w,h,.022,0xff2119)
+    if(id==='gt')for(const x of [.455,.786])light(x,.84,.247,.238)
+    if(rally)for(const y of [.707,.826,.945])light(.751,y,.438,.081)
+    if(id==='v8')for(const x of [.424,.634,.844])light(x,.839,.136,.256)
+    if(id==='nova'){
+      const point=(x,y)=>V(n*x,y,2.23)
+      b.quad(point(0,.833),point(.967,.877),point(.967,.959),point(0,.898),0xff3121)
+      for(let i=0;i<4;i++){
+        const x=.492+i*.128
+        b.quad(point(x-.07,.704),point(x-.01,.704),point(x+.09,.887),point(x,.887),0xff2119)
+      }
+    }
   }
-  if(id==='nova')b.block(V(0,.88,2.24),1.92,.065,.049,0xff3121)
   return b.finish(root,material,false)
 }
 
@@ -345,7 +334,7 @@ export function createCars(){
       #include <opaque_fragment>
     `)
   }
-  const ruby=metal(0x980816,.23,.31),center=unlit(0x640714),white=unlit(0xfffdef),pink=unlit(0xffab86)
+  const ruby=metal(0x980816,.23,.31),white=unlit(0xfffdef),pink=unlit(0xffab86)
   const wheels=new Map(),forged=wheelBuilder({rounded,cylinder,combine})
   const farMaterial=matte(0xffffff,{vertexColors:true,side:T.DoubleSide})
   function buildCar({color,model},detail){
@@ -356,7 +345,7 @@ export function createCars(){
     const paint=new T.MeshPhysicalMaterial({color,roughness:.237,metalness:detail?.365:.21,clearcoat:.95,
       clearcoatRoughness:.124,side:T.DoubleSide,envMapIntensity:detail?1.01:.76})
     const red=unlit(0xff2619,{toneMapped:false})
-    const lights={red,ruby,center,white,pink}
+    const lights={red,ruby,white,pink}
     const root=new T.Group(),body=new T.Group(),rims=[]
     const spoiler=detail?new T.Group():body
     if(detail)body.add(spoiler)
@@ -374,12 +363,14 @@ export function createCars(){
       gtCabin(body,mats,helpers)
       tail(body,paint,black,trim,chrome,lights,tex,detail,spoiler)
     }else bodywork(body,spec,mats,helpers)
-    nose(body,paint,trim,black,lights,section)
+    tailLights(body,spec,mats)
+    nose(body,paint,trim,black,section)
+    headLights(body,spec,mats)
     let wings,wraps
     if(detail){
       fascia(body,spec,mats,helpers)
       details(body,spec,mats,helpers)
-      lamps(body,spec,mats,helpers)
+      rearTrim(body,spec,mats)
       cockpit(body,spec,mats,helpers)
       combine(spoiler)
       wings=[spoiler,...aero(body,spec,mats,helpers)]
@@ -418,15 +409,9 @@ export function createCars(){
       rims.push(rim)
     }
     mesh(root,new T.PlaneGeometry(3.35,6.63),tex.ao,0,.028,0).rotation.x=-Math.PI/2
-    const fire=[]
-    const exhaust={gt:[.616,.285,2.36],rally:[.762,.296,2.41],nova:[.748,.572,2.354],v8:[.738,.285,2.422]}[spec.id]
-    form(...exhaust,V()).toArray(exhaust)
-    for(const n of [-1,1])for(const i of (spec.id==='gt'&&detail?[0,1]:[0])){
-      const mat=unlit(i?0x9ffaff:0x18beff,{transparent:true,opacity:.81,blending:T.AdditiveBlending,depthWrite:false})
-      const f=mesh(root,new T.ConeGeometry(spec.id==='gt'?.078:.097,.78,10),mat,n*(exhaust[0]+i*.147),exhaust[1],exhaust[2]+.39)
-      f.rotation.x=Math.PI/2
-      f.visible=false;fire.push(f)
-    }
+    // Attach the jets after panel deformation. Their mounts are already
+    // projected through the same body form, including the outside pipes.
+    const jets=exhaustJets(body,spec,form)
     const far=detail?null:distantCar(root,color,farMaterial,spec.id)
     let current=0
     function configure({color,wing,wheel,wrap}){
@@ -448,7 +433,7 @@ export function createCars(){
         mount(rim,code)
       }
     }
-    return {root,body,paint,red,rims,fire,far,spec,exhaust,configure}
+    return {root,body,paint,red,rims,jets,far,spec,configure}
   }
   const garage=new Map()
   return {

@@ -193,7 +193,7 @@ html.mobile{
 .mobile #chain{position:absolute;left:0;top:100%;margin-top:.51em}
 .mobile .raceSummary:has(#chain:not(:empty))~#buffs{margin-top:2.65em}
 .mobile #countdown{top:24%;font-size:clamp(62px,19vh,128px)}
-.mobile #notice{top:21%;font-size:clamp(12px,3.4vh,21px);max-width:45vw;letter-spacing:.03em}
+.mobile #notice{top:17%;font-size:clamp(12px,3.4vh,21px);max-width:45vw;letter-spacing:.03em}
 .mobile #useItem{
   bottom:calc(var(--floor) + var(--pad)*1.18 + var(--key-gap));z-index:1;right:var(--gutter);padding:.52em .86em;
   border:1px solid currentColor;border-radius:3em;min-height:max(42px,var(--pad)*.79);font-size:clamp(11px,2.8vh,17px);
@@ -305,7 +305,7 @@ html.mobile{
   .mobile #panel[data-type=finish] #content>div{gap:4px}
   .mobile #panel[data-type=finish] #content p{grid-column:1/-1}
   .mobile #approach{font-size:10px}
-  .mobile #notice{top:26%}
+  .mobile #notice{top:19%}
 }
 @media(max-height:274px){
   .mobile #menu .intro .details{display:none}

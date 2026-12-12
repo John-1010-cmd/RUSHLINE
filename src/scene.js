@@ -200,7 +200,8 @@ export function createScene(canvas,mobileQuality=null) {
       hero.body.rotation.set(p.pitch,0,p.roll)
       if(switching || race.mode==='countdown') { follow=p.x;extraFov=0 }
       follow+=(p.x-follow)*(1-Math.exp(-6*dt))
-      const behind=sample(p.d-8.03)
+      // Give the longer chassis and their plumes room above the centre HUD.
+      const behind=sample(p.d-(mobileQuality?8.78:8.03))
       const target=sample(p.d+12.4)
       const pace=p.speed/70
       const cameraPoint=at(behind,follow*.9,3.24+(race.stable?0:pace*.14))
@@ -221,23 +222,23 @@ export function createScene(canvas,mobileQuality=null) {
       extraFov+=((surge?4.5:0)-extraFov)*(1-Math.exp(-4*dt))
       camera.fov=clamp((race.stable?54:50+4.2*pace+extraFov)+Math.max(0,1.35-ratio)*27,46,84)
       // On shorter displays, leave room below the rear bumper for the speedometer.
-      const lift=mobileQuality?clamp((492-h)*.10,0,h*.066):0
+      const lift=mobileQuality?h*.034+clamp((492-h)*.10,0,h*.066):0
       if(lift)camera.setViewOffset(w,h,0,lift,w,h)
       else if(camera.view?.enabled)camera.clearViewOffset()
       sun.target.position.copy(at(q,0,0,12))
     }
     camera.updateProjectionMatrix()
-    for(const f of hero.fire){
-      f.visible=(p.boost||p.pad&&!input.brake)&&!menu
-      f.scale.y=.82+.42*Math.sin(clock*33+f.position.x*7)
-      f.position.z=hero.exhaust[2]+f.scale.y*.38
-    }
+    hero.jets.update(dt,race.mode,p.boost,p.pad&&!input.brake,p.speed,night)
     hero.red.color.set(!menu&&input.brake?0xff9c61:0xff2519)
     bots.forEach((car,i)=>{
       const b=race.bots[i],dist=trackGap(p.d,b.d)
       car.root.visible=!menu && !b.finish && dist<335 && dist> -18
+      const far=dist>level.detail
+      if(car.root.visible&&!far){
+        car.jets.update(dt,race.mode,b.boost,b.pad,b.speed,night)
+      }else car.jets.reset()
       if(car.root.visible){
-        park(car,b.d,b.x,b.heading,b.lat*.025,b.d,dist>level.detail)
+        park(car,b.d,b.x,b.heading,b.lat*.025,b.d,far)
         car.body.rotation.set(b.pitch,0,b.roll)
         badges[i](race,b,dist)
       }
@@ -252,12 +253,13 @@ export function createScene(canvas,mobileQuality=null) {
       sun.color.setRGB(.54+.42*light,.72+.06*light,1-.32*light)
     }
     active.items(race,clock)
-    active.draw(race,clock,camera,level,menu)
+    active.draw(race,clock,camera,level,menu,hero.jets)
     sun.position.copy(sun.target.position).add(V(43,65,39))
     if(menu)studio(hero,dt,{w,h,capture})
     else renderer.render(scene,camera)
   }
   function select(model){
+    hero.jets.reset()
     hero.root.removeFromParent()
     hero=getPlayer(model)
     scene.add(hero.root)

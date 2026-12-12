@@ -320,21 +320,12 @@ export function bodywork(g,spec,m,helpers){
     rounded(g,trim,0,.901,2.252,1.998,.224,.083,.04)
     rounded(g,chrome,0,.89,2.3,.213,.054,.01,.004)
     for(const s of [-1,1]){
-      rounded(g,lights.ruby,.813*s,.862,2.258,.356,.387,.112,.047)
-      for(let j=0;j<3;j++)rounded(g,lights.red,.828*s,.745+.104*j,2.323,.267,.058,.024,.01)
-      rounded(g,lights.white,.569*s,.864,2.303,.085,.073,.018,.008)
       cylinder(g,chrome,.762*s,.296,2.335,.098,.134)
       cylinder(g,black,.762*s,.296,2.407,.077,.013)
-      if(g.userData.simple)rounded(g,lights.white,.663*s,.545,-2.31,.189,.123,.059)
     }
   }else if(nova){
-    rounded(g,trim,0,.831,2.266,2.012,.288,.105,.049)
-    rounded(g,lights.red,0,.892,2.327,1.91,.045,.033,.014)
-    rounded(g,lights.pink,0,.898,2.345,1.889,.011,.006,.003)
+    rounded(g,trim,0,.835,2.266,2.012,.326,.105,.049)
     for(const s of [-1,1]){
-      for(let j=0;j<4;j++){
-        box(g,lights.red,s*(.645+j*.083),.818,2.329,.047,.131,.016).rotation.z=-s*.57
-      }
       rounded(g,black,s*.748,.564,2.278,.419,.143,.087,.03)
       rounded(g,chrome,s*.748,.572,2.327,.359,.103,.023,.015)
       rounded(g,black,s*.748,.573,2.348,.313,.066,.019,.009)
@@ -344,15 +335,9 @@ export function bodywork(g,spec,m,helpers){
     rounded(spoiler,black,0,1.125,2.086,2.109,.061,.334).rotation.x=-.17
     rounded(spoiler,paint,0,1.163,2.226,2.155,.041,.083,.014)
   }else{
-    rounded(g,trim,0,.831,2.268,1.948,.319,.103,.041)
+    rounded(g,trim,0,.839,2.268,1.975,.342,.103,.041)
     rounded(g,chrome,0,.655,2.289,1.855,.033,.062,.014)
     for(const side of [-1,1]){
-      for(let i=0;i<3;i++){
-        const x=side*(.546+i*.149)
-        rounded(g,lights.ruby,x,.836,2.322,.117,.254,.031,.012)
-        rounded(g,lights.red,x,.835,2.339,.057,.216,.019,.008)
-        rounded(g,lights.pink,x,.834,2.349,.013,.175,.012,.004)
-      }
       cylinder(g,chrome,side*.738,.285,2.337,.107,.151)
       cylinder(g,black,side*.738,.285,2.416,.081,.012)
     }

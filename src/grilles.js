@@ -87,11 +87,10 @@ export function fascia(g,spec,m,{line,rounded,cylinder}){
   }else if(v8){
     // Wide horizontal brightwork echoes the bonnet scoop and roof stripes.
     splitter(g,trim,[[0,-2.312,.174],[.691,-2.305,.174],[.946,-2.286,.191],[1.004,-2.211,.213]])
-    opening(g,m,[[.526,-.366,.366],[.545,-.397,.397],[.664,-.397,.397],[.686,-.366,.366]],-2.289,chrome)
+    opening(g,m,[[.526,-.294,.294],[.545,-.329,.329],[.68,-.329,.329],[.707,-.294,.294]],-2.289,chrome)
     opening(g,m,[[.25,-.603,.603],[.278,-.654,.654],[.387,-.665,.665],[.406,-.636,.636]],-2.28)
-    for(const y of [.559,.605,.651])box(g,chrome,0,y,-2.303,.77,.008,.014)
+    for(const y of [.559,.605,.651])box(g,chrome,0,y,-2.303,.632,.008,.014)
     for(const y of [.292,.361])box(g,trim,0,y,-2.295,1.289,.02,.034)
-    rounded(g,chrome,0,.462,-2.281,1.885,.032,.062,.014)
     cylinder(g,chrome,0,.605,-2.317,.078,.021)
     cylinder(g,black,0,.605,-2.328,.068,.014)
     badge(.605,-2.341)

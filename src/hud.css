@@ -1,6 +1,6 @@
 /* Racing instruments */
 #hud{pointer-events:none;text-shadow:0 2px 9px #09152b66}
-#hud:before{content:"";position:absolute;inset:0;background:linear-gradient(#08182c38,transparent 24%,transparent 72%,#02071473)}
+#hud:before{content:"";position:absolute;inset:0;background:linear-gradient(#08182c38,transparent 24%,transparent 72%,#02071473);mask-image:radial-gradient(ellipse 27% 32% at 50% 88%,transparent 12%,#000 100%)}
 .score{display:flex;position:absolute;top:4.3vh;left:var(--gutter);gap:2.3vw}
 .score>div{display:grid;align-items:end;grid-template-columns:auto auto;gap:0 .47vw}
 .score span{grid-column:span 2;font-size:clamp(12px,1.08vw,23px);font-weight:bold;letter-spacing:.14em;padding-left:.24em}

@@ -39,7 +39,7 @@ export function makeGhost(scene,bots){
     root.traverse(m=>{
       m.visible=true
       if(!m.isMesh)return
-      m.visible=!m.material.map
+      m.visible=!m.material.map&&!m.userData.exhaust
       m.castShadow=m.receiveShadow=false
       m.material=material
       m.renderOrder=4
@@ -82,6 +82,5 @@ export function rivalEffects(car){
     aura.material.opacity=saved?.38:.16
     ring.visible=dist<83 && !!(pulse||b.gripTime>0||b.shield)
     if(ring.visible)ring.material.color.set(kinds[pulse?b.pickup.kind:b.gripTime?'grip':'shield'].color)
-    for(const f of car.fire)f.visible=dist<67&&(b.boost||b.pad)
   }
 }
