@@ -1,4 +1,4 @@
-import {LAPS, timeString} from './track.js'
+import {course,LAPS, timeString} from './track.js'
 import {kinds} from './features.js'
 import {useItem} from './items.js'
 import {bindTouch,driveInput} from './touch.js'
@@ -102,7 +102,7 @@ export function controls(race,input,sound,shop,prefs,{mobile,scene,guard}) {
   }
   function records(){
     const {lap,time,points}=race.records
-    show('records','PERSONAL BEST','个人纪录',[
+    show('records',course.title,'个人纪录',[
       ['最快单圈',lap?timeString(lap.time):'—'],
       ['最快完赛',time?timeString(time):'—'],
       ['最高技巧分',points||0],
@@ -120,7 +120,7 @@ export function controls(race,input,sound,shop,prefs,{mobile,scene,guard}) {
   function help(){
     const rows=mobile?
       [['左侧方向键','按住转向，滑到空隙回正'],['自动油门','松开刹车即加速'],['手动油门','按住屏幕右侧空白处加速'],['刹车 + 转向','超过 47 km/h 可漂移充能'],['氮气','按住加速']]:
-      [['选车 / 改装','Q、E / T'],['镜头 / 幽灵车','C / G'],['加速 / 刹车','W / S  ·  ↑ / ↓'],['向左 / 向右','A / D  ·  ← / →'],['漂移','Space + 转向'],['氮气加速','Shift'],['暂停 / 重新开始','Esc / R']]
+      [['选车 / 改装 / 赛道','Q、E / T / H'],['镜头 / 幽灵车','C / G'],['加速 / 刹车','W / S  ·  ↑ / ↓'],['向左 / 向右','A / D  ·  ← / →'],['漂移','Space + 转向'],['氮气加速','Shift'],['暂停 / 重新开始','Esc / R']]
     rows.unshift(['转台 / 放大查看',mobile?'拖动 / 双指缩放':'拖动 / 滚轮 · V'])
     rows.push(['使用攻击道具',mobile?'点道具图标':'F 或点击道具'],['背景音乐',mobile?'点音符键，暂停可调音量':'M · 暂停可调音量'])
     show('help','CONTROLS','驾驶操作',rows,
@@ -350,6 +350,7 @@ export function controls(race,input,sound,shop,prefs,{mobile,scene,guard}) {
     }
     if(race.mode==='menu'){
       if(e.repeat)return
+      if(key==='KeyH'){$('switchTrack').click();return}
       if(key==='KeyT'){shop.open();return}
       if(key==='KeyE'||key==='KeyQ'){
         selectCar(key==='KeyE'?1:-1)

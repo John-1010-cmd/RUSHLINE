@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id)
 const choices=[
   ['wing','尾翼',['原厂','低翼','双层翼']],
   ['wheel','轮毂',['原厂','金色锻造','银色涡轮']],
-  ['wrap','拉花',['车号','疾风白','极夜蓝']],
+  ['wrap','拉花',['车号','疾风白','极夜蓝','纯色']],
   ['setup','调校',setups.map(s=>s.name)],
 ]
 export function workshop(race,scene,profile){
@@ -55,6 +55,7 @@ export function workshop(race,scene,profile){
   }
   for(const [key,title,options] of choices){
     const row=document.createElement('div')
+    row.dataset.category=key
     row.setAttribute('role','group');row.setAttribute('aria-label',title)
     const label=document.createElement('b')
     label.textContent=title

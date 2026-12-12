@@ -8,8 +8,6 @@ import { grid,driveRivals } from './rivals.js'
 import { newScore,scoreStep } from './scoring.js'
 import { beginLap,recordStep } from './laps.js'
 
-const end=LENGTH*LAPS
-
 export class Race {
   constructor(records={},saveRecords=()=>{}){
     this.records=records
@@ -50,6 +48,7 @@ export class Race {
       return
     }
     if(this.mode!=='race')return
+    const end=LENGTH*LAPS
     this.time+=dt
     const p=this.player
     for(const car of this.drivers){

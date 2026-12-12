@@ -21,11 +21,17 @@
 
 ## First race
 
-Download the raw [`index.html`](index.html) file and open it locally in Chrome or Edge with WebGL 2 enabled. That single file includes the cars, track, fonts and audio. The game UI is in Simplified Chinese.
+Download the raw [`index.html`](index.html) file and open it locally in Chrome or Edge with WebGL 2 enabled. That single file includes the cars, tracks, fonts and audio. The game UI is in Simplified Chinese.
 
 Hold **W** to start and accelerate. Steer with **A / D** and brake with **S**. Hold **Space** while turning to drift, then straighten out and hit **Shift** for nitro. Press **F** to use an item and **Esc** to pause.
 
 **Chase the field on lap one. Chase your ghost on lap two.** Five AI drivers share the 5.31 km Azure Coast circuit with you. Race through the tunnels and across the bridge to the offshore wind farm. Once you set a lap time, a ghost replays your best run. The delta under the timer shows where you gained or lost time.
+
+### [Night Express](https://john-1010-cmd.github.io/RUSHLINE/?track=night)
+
+[![Streetlights and brake lights reflected on the elevated expressway as the pack heads into a bend](docs/night-express.jpg)](https://john-1010-cmd.github.io/RUSHLINE/?track=night)
+
+Press **H** or tap **切换赛道** in the showroom to switch circuits. Night Express runs for two laps of **6.21 km** each. Stay left for the first nitro refill, then look for the paired boost strips on opposite sides of the cable-stayed bridge. Both tracks share a garage. Each keeps its own race time, skill score and fastest-lap ghost.
 
 [Listen to TIDELINE](docs/tideline.wav), the original score for Azure Coast. Switching cars brings in soft chords and plucked keys. Drums and bass join at the green light. Tap the music note or press **M** to toggle the music. Pause to adjust its volume.
 
@@ -39,13 +45,15 @@ Rotate your phone to enter the [showroom](docs/mobile-showroom.jpg). Drag to rot
 
 ## Cars and racing lines
 
-[![A graphite V8 on the rotating coastal showroom platform with six paint options](docs/turntable.jpg)](docs/turntable.jpg)
+[![Side profiles of all four models in pearl white under the night showroom lights](docs/lineup.jpg)](docs/lineup.jpg)
 
-- **Inspect the cars.** Cycle through the GT, R2, X and V8 with **Q / E**. Drag to rotate, press **V** for close-ups and scroll to zoom up to 5×.
-- **Tune for the circuit.** Press **T** to swap wheels, wings and liveries. Try the mountain setup for more grip and stronger brakes, or the race setup for speed on the bridge. Each car keeps its own configuration.
+Shown in the same paint, the GT has a long sculpted door and the short-wheelbase R2 has four doors and chunky gravel tires. The X sweeps up into a side intake. Round chrome mirrors, deep-dish five-spoke wheels and redline tires distinguish the V8.
+
+- **Inspect the cars.** Cycle through the GT, R2, X and V8 with **Q / E**. Drag to rotate, press **V** for close-ups and scroll to zoom up to 5×. Press **5** for a fixed side view, then switch cars to compare profiles.
+- **Tune for the circuit.** Press **T** to swap wheels, wings and liveries. Select **纯色** to hide numbers and graphics. Try the mountain setup for more grip and stronger brakes, or the race setup for speed on the bridge. Each car keeps its own configuration.
 - **Plan a comeback.** A pulse pickup returns after two seconds. A rival traveling at 200 km/h covers about 278 meters in five seconds, still within the pulse’s 400-meter range. Save some nitro for the pass.
 
-[Headlights](docs/front.jpg) · [Brakes and wheels](docs/macro.jpg) · [Workshop](docs/garage.jpg) · [Ghost replay](docs/ghost.jpg)
+[Coastal showroom](docs/turntable.jpg) · [Headlights](docs/front.jpg) · [Brakes and wheels](docs/macro.jpg) · [Workshop](docs/garage.jpg) · [Ghost replay](docs/ghost.jpg)
 
 ## Under the hood
 
@@ -57,7 +65,7 @@ Rotate your phone to enter the [showroom](docs/mobile-showroom.jpg). Drag to rot
 | How does the live lap delta work? | [Replay](src/laps.js) captures track distance, lateral offset, heading and wheel angle at 10 Hz. Interpolating by time animates the ghost. A binary search by distance compares the two runs at the same spot on the circuit. |
 | How does everything fit in one file? | Code generates [bodywork](src/car.js), [wheels](src/wheels.js) and the [road](src/road.js). Web Audio synthesizes the [effects](src/audio.js) and [soundtrack](src/music.js). The [build script](build.mjs) bundles JavaScript with esbuild and inlines the styles, logo, fonts and third-party notices. |
 
-The [showroom](src/studio.js) uses a separate camera and lighting setup. Only the coast is defocused, and the renderer skips unchanged frames. During a race the [renderer](src/scene.js) adjusts resolution to the frame rate and uses simpler models for distant rivals.
+The [bodywork](src/coachwork.js) bends metal, glass and trim along the same profile. The [showroom](src/studio.js) switches between day and night lighting and uses a mirrored camera for floor reflections. It skips unchanged frames. During a race the [renderer](src/scene.js) adapts resolution to the frame rate and simplifies wheels and distant rivals. A [wet road shader](src/expressway.js) reflects streetlights and tail lights while [tire spray](src/rain.js) follows the cars.
 
 ## Development
 

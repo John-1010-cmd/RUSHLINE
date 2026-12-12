@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>RUSHLINE</title>
   <meta name="application-name" content="RUSHLINE">
-  <meta name="description" content="RUSHLINE 是一款可离线游玩的 3D 街机赛车游戏。在蔚蓝海岸挑战五名 AI 车手，漂移积攒氮气，追赶自己的最快圈。">
+  <meta name="description" content="RUSHLINE 是一款可离线游玩的 3D 街机赛车游戏。在蔚蓝海岸与夜雨高速挑战五名 AI 车手，漂移积攒氮气，追赶自己的最快圈。">
   <link rel="icon" type="image/svg+xml" href="./mark.svg">
   <style>/* STYLE */</style>
 </head>
@@ -61,8 +61,11 @@
       <img src="./mark.svg" alt="">RUSHLINE
     </h1>
     <section class="intro">
-      <div class="eyebrow"><i></i>AZURE COAST</div>
-      <h2 class="track-name">蔚蓝海岸</h2>
+      <div class="courseHeading">
+        <div class="eyebrow"><i></i><span id="courseTitle">AZURE COAST</span></div>
+        <button id="switchTrack" aria-keyshortcuts="H"><svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg>切换赛道</button>
+      </div>
+      <h2 class="track-name" id="courseName" aria-live="polite">蔚蓝海岸</h2>
       <div class="details">
         <span><svg><use href="#road"/></svg><strong id="length"></strong></span>
         <span><svg><use href="#flag"/></svg><b id="laps"></b>圈</span>
@@ -109,6 +112,7 @@
       <button data-shot="front" title="前灯 (2)">前灯</button>
       <button data-shot="rim" title="轮毂 (3)">轮毂</button>
       <button data-shot="rear" title="车尾 (4)">车尾</button>
+      <button data-shot="side" title="侧面 (5)">侧面</button>
     </div>
     <div id="viewerTools" role="group" aria-label="赛车展示" title="拖动旋转 · 滚轮缩放 · 右键拖动平移">
       <button id="spin" title="自动旋转或暂停 (O)" aria-pressed="false"><svg><use href="#orbit"/></svg><span>自动旋转</span></button>

@@ -1,4 +1,4 @@
-import { LENGTH, wrap } from './track.js'
+import { LENGTH, wrap, course, setRoute, sample } from './track.js'
 
 export const kinds={
   nitro:{name:'氮气站',color:'#1ce3ff',icon:'bolt',respawn:2,description:'补满氮气'},
@@ -13,7 +13,7 @@ export const isAttack=kind=>kind==='pulse'||kind==='wave'
 const pair=(d,left='pulse')=>[[left,d,-2.95],[left==='pulse'?'wave':'pulse',d,2.95]]
 
 // The same intervals drive the road meshes, map markings, approach cues and collision tests.
-export const features=[
+const coast=[
   ['nitro',132,2.9,16], ['shield',254,-2.85], ['grip',254,2.85],
   ...pair(375),
   ['pad',492,-2.25,61], ['nitro',689,-3.08,18],
@@ -33,19 +33,51 @@ export const features=[
   ['nitro',4610,-3.06,16], ['grip',4744,-2.9], ['shield',4744,2.9],
   ['pad',4848,2.35,61], ['nitro',4946,3,16],
   ['shield',5052,-2.9], ['grip',5052,2.9], ...pair(5144), ['pad',LENGTH-83,0,69],
-].map(([kind,d,x,length=2.6],index)=>({
+]
+const highway=[
+  ['nitro',125,-3,18],...pair(268),['shield',361,-3],['grip',361,3],
+  ['pad',552,-2.3,105],['nitro',802,3,18],...pair(946,'wave'),
+  ['shield',1090,3],['grip',1090,-3],['pad',1250,2.3,78],...pair(1478),
+  ['nitro',1660,-3,18],['shield',1820,-3],['grip',1820,3],
+  ['pad',1980,0,112],...pair(2180,'wave'),['nitro',2310,3,20],
+  ['pad',2440,-2.4,158],...pair(2690),['pad',2810,2.4,128],
+  ['grip',3060,-3],['shield',3060,3],['nitro',3270,3,18],...pair(3444),
+  ['pad',3610,-2.3,104],['grip',3800,3],['shield',3800,-3],
+  ...pair(3965,'wave'),['nitro',4120,-3,18],['pad',4270,2.3,93],
+  ['shield',4450,-3],['grip',4450,3],...pair(4660),['nitro',4790,3,18],
+  ['pad',4940,0,82],...pair(5175,'wave'),['grip',5350,3],['shield',5350,-3],
+  ['nitro',5550,-3,18],...pair(5690),['grip',5860,-3],['shield',5860,3],
+  ['pad',6070,0,105],
+]
+const layout=rows=>rows.map(([kind,d,x,length=2.6],index)=>({
   kind,d,x,length,index,
   halfWidth:kind==='pad'?(x===0?4.45:2.86):kind==='nitro'?2.47:1.75,
 }))
 
-export const corners=[
+const coastCorners=[
   197,-303,403,818,1044,-1295,1454,1553,-1863,-2050,2600,-2735,
   2990,-3250,3550,3700,3845,-3963,4205,4340,-4560,4800,-5007,-5080,5198,
 ].map(value=>({d:Math.abs(value),side:Math.sign(value),sharp:[2990,3845,4800,5007].includes(Math.abs(value))}))
 
 // A strip is a road surface, sampled below the centre of each vehicle. There
 // is no activation timer, owner, cooldown or carry-over to the next lane.
-const pads=features.filter(f=>f.kind==='pad')
+export let features,corners
+let pads
+// Switch only in the showroom, before resetting the race and rebuilding the HUD.
+export function selectCourse(id){
+  setRoute(id)
+  const wet=course.id==='night'
+  features=layout(wet?highway:coast)
+  corners=wet?[
+    427,675,915,1180,1370,1516,1774,1978,3224,3420,3715,3900,
+    4060,4190,4350,4518,4690,5110,5310,5505,5650,5785,5915,6050,
+  ].map(d=>{
+    const k=sample(d).k
+    return {d,side:Math.sign(k),sharp:Math.abs(k)>.007}
+  }):coastCorners
+  pads=features.filter(f=>f.kind==='pad')
+}
+selectCourse('coast')
 export function onPad(car){
   const lap=Math.floor(car.d/LENGTH)*LENGTH
   return pads.some(f=>car.d>=lap+f.d&&car.d<lap+f.d+f.length&&

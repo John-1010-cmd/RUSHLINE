@@ -8,6 +8,8 @@ import { cars, rivals } from './garage.js'
 import { aero, details, graphics } from './parts.js'
 import { finishMaterials, lamps, cockpit } from './finish.js'
 import { wheelBuilder } from './wheels.js'
+import { fascia } from './grilles.js'
+import { coachwork, contour, doors } from './coachwork.js'
 import { bodywork } from './bodywork.js'
 
 const wheelZ=[-1.397,1.376]
@@ -33,7 +35,8 @@ function combine(g) {
     const mat=part.material
     if(!groups.has(mat))groups.set(mat,[])
     const geo=part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone()
-    groups.get(mat).push(geo.applyMatrix4(part.matrix))
+    geo.applyMatrix4(part.matrix)
+    groups.get(mat).push(g.userData.curved?contour(geo,g.userData.simple?.39:.156):geo)
     part.geometry.dispose()
     part.removeFromParent()
   }
@@ -96,7 +99,8 @@ function finishPanelNormals(geo,shape,body){
     }
   }
 }
-function shell(g,paint,black,trim) {
+function shell(g,spec,mats,helpers) {
+  const {paint,black,trim}=mats
   const zs=new Set(crossSections.map(p=>p[0]))
   if(!g.userData.simple)for(let i=0;i<crossSections.length-1;i++){
     const a=crossSections[i][0],b=crossSections[i+1][0]
@@ -116,12 +120,36 @@ function shell(g,paint,black,trim) {
         const w=section(z)[1]
         contour.push([n*w*.995,.39+.449*Math.sin(theta),z])
       }
+      if(!g.userData.simple){
+        // Roll the arch back towards the tread below the axle. The jamb
+        // closes the view through the rocker from a low close-up camera.
+        for(const sign of [-1,1]){
+          const lip=[],flange=[]
+          const end=center+sign*.45
+          const sill=Math.abs(end)<1
+          const reach=sill?1.04:section(end)[1]*.962
+          for(let j=0;j<=10;j++){
+            const t=j/10,dy=.22*t
+            const z=center+sign*Math.sqrt(.45**2-dy**2)
+            const w=lerp(section(end)[1]*.995,reach,t)
+            lip.push([n*w,.392-dy,z])
+            flange.push([n*(section(end)[1]*(.996-.032*t)),.392-dy,end+sign*.052])
+          }
+          surface(g,paint,[lip,flange])
+          if(sign<0)contour.push(...lip.slice(1))
+          else contour.unshift(...lip.slice(1).reverse())
+        }
+      }
       line(g,trim,contour,.013)
       const inner=contour.map(([,y,z])=>[n*.72,y,z])
       surface(g,black,[contour,inner])
       cylinder(g,black,n*.78,.406,center,.43,.075,'x')
     }
-    // Deep, continuous side sill, rising into the rear quarter.
+    if(!g.userData.simple){
+      doors(g,n,spec.id,mats,helpers)
+      continue
+    }
+    // Simplified sills and mirrors on the other drivers.
     surface(g,paint,[
       [[n*1.04,.362,-.945],[n*.982,.257,-.714],[n*.968,.26,.43],[n*1.052,.405,.925]],
       [[n*1.045,.19,-.945],[n*1.001,.162,-.714],[n*1.015,.161,.43],[n*1.068,.194,.925]],
@@ -139,10 +167,10 @@ function shell(g,paint,black,trim) {
     rounded(g,paint,n*1.122,1.012,-.78,.25,.123,.19,.047)
     rounded(g,black,n*1.13,1.005,-.697,.22,.088,.032,.013)
   }
-  box(g,black,0,.344,0,1.77,.393,4.23)
+  box(g,black,0,.344,0,1.59,.393,4.18)
 }
 function cabin(g,paint,glass,trim) {
-  const stations=[
+  const controls=[
     // z, glass base width and height, roof half-width and height
     [-1.024,.884,.866,.852,.905],[-.947,.886,.881,.844,.96],[-.62,.906,.895,.788,1.208],
     [-.32,.917,.902,.747,1.39],[-.225,.919,.904,.739,1.423],
@@ -150,38 +178,51 @@ function cabin(g,paint,glass,trim) {
     [.669,.913,.948,.749,1.433],[.854,.908,.955,.772,1.368],
     [1.208,.89,.996,.784,1.215],[1.527,.865,1.026,.813,1.07],[1.585,.846,1.025,.813,1.031],
   ]
+  const steps=g.userData.simple?1:5
+  const stations=controls.flatMap((p,i)=>{
+    if(!i)return [p]
+    const a=controls[i-1],prev=controls[Math.max(0,i-2)],next=controls[Math.min(i+1,controls.length-1)]
+    return Array.from({length:steps},(_,j)=>{
+      const t=(j+1)/steps
+      return a.map((v,k)=>{
+        const u=(p[k]-prev[k])/(p[0]-prev[0])
+        const w=(next[k]-v)/(next[0]-a[0])
+        return lerp(v,p[k],t*t*(3-2*t))+(p[0]-a[0])*t*(1-t)*((1-t)*u-t*w)
+      })
+    })
+  })
   const roof=stations.map(([z,w,b,x,y])=>[
     [-x,y-.041,z],[-x*.889,y-.011,z],[-x*.55,y+.002,z],[0,y+.009,z],
     [x*.55,y+.002,z],[x*.889,y-.011,z],[x,y-.041,z],
   ])
-  surface(g,glass,roof.slice(0,5));surface(g,paint,roof.slice(4,8));surface(g,glass,roof.slice(7))
+  surface(g,glass,roof.slice(0,4*steps+1));surface(g,paint,roof.slice(4*steps,7*steps+1));surface(g,glass,roof.slice(7*steps))
   for(const n of [-1,1]){
     const side=stations.map(([z,w,b,x,y])=>[
       [n*w,b-.033,z],[n*w,b+.011,z],[n*(w*.54+x*.46+.021),lerp(b,y,.46),z],
       [n*(x+.025),y-.066,z],[n*x,y-.04,z]
     ])
-    surface(g,glass,side.slice(0,9));surface(g,paint,side.slice(8))
+    surface(g,glass,side.slice(0,8*steps+1));surface(g,paint,side.slice(8*steps))
     const lower=side.map(row=>row[1])
-    line(g,trim,lower.slice(0,10),.021)
-    line(g,trim,side.slice(0,9).map(row=>row[3]),.022)
-    line(g,paint,side.map(row=>row[4]),.034)
+    line(g,trim,lower.slice(0,9*steps+1),.014)
+    line(g,trim,side.slice(0,8*steps+1).map(row=>row[3]),.014)
+    line(g,paint,side.map(row=>row[4]),.026)
     const pillar=(i,m,r)=>line(g,m,side[i].slice(1),r)
-    pillar(6,trim,.031);pillar(8,paint,.059)
+    pillar(6*steps,trim,.022);pillar(8*steps,paint,.042)
     line(g,paint,[[n*.874,.896,-1],[n*.794,1.19,-.626],[n*.742,1.359,-.322],[n*.727,1.4,-.218]],.047)
     line(g,paint,[[n*.744,1.39,.669],[n*.793,1.256,1.05],[n*.844,1.027,1.534]],.045)
   }
-  for(const i of [0,4,7,11])line(g,trim,roof[i],.012)
+  for(const i of [0,4,7,11])line(g,trim,roof[i*steps],.009)
   for(let i=1;i<9;i++){
-    const t=i/9, u=7+t*4,j=Math.floor(u)
+    const t=i/9, u=(7+t*4)*steps,j=Math.floor(u)
     const row=roof[j].map((pt,k)=>pt.map((x,c)=>lerp(x,roof[j+1][k][c],u-j)+(c===1?.004:0)))
-    line(g,trim,row,.003)
+    line(g,trim,row,.0014)
   }
 }
 function tail(g,paint,black,trim,chrome,lights,tex,detail,spoiler){
   // Wraparound bumper and sculpted diffuser, under a black lamp panel.
-  rounded(g,paint,0,.541,2.063,2.059,.504,.381,.108)
-  rounded(g,paint,0,.363,2.025,2.052,.257,.427,.064)
-  rounded(g,paint,0,.875,2.081,2.036,.345,.333,.087)
+  rounded(g,paint,0,.531,2.066,2.051,.541,.381,.139)
+  rounded(g,paint,0,.376,2.023,1.998,.281,.42,.112)
+  rounded(g,paint,0,.875,2.081,2.036,.345,.333,.116)
   rounded(g,black,0,.842,2.227,1.963,.289,.098,.046)
   rounded(g,trim,0,.681,2.248,1.608,.017,.018,.006)
   rounded(g,black,0,.298,2.206,1.871,.276,.148,.062)
@@ -202,7 +243,7 @@ function tail(g,paint,black,trim,chrome,lights,tex,detail,spoiler){
         ring(lights.ruby,x,y,2.326,r*.35,.004)
       }
     }
-    rounded(g,lights.red,n*.798,.482,2.259,.217,.032,.026,.01)
+    if(!detail)rounded(g,lights.red,n*.798,.482,2.259,.217,.032,.026,.01)
     rounded(g,lights.white,n*.358,.826,2.282,.087,.038,.013,.006)
     for(const i of [0,1]){
       const x=n*(.616+.164*i)
@@ -217,10 +258,19 @@ function tail(g,paint,black,trim,chrome,lights,tex,detail,spoiler){
     blade.rotation.x=-.118
     box(spoiler,black,n*1.107,1.298,2.034,.012,.034,.241).rotation.x=-.118
   }
+  if(detail){
+    const foil=Array.from({length:33},(_,i)=>{
+      const t=(i-16)/16
+      return [[-.167,0],[-.153,.018],[-.097,.023],[.021,.019],[.14,.026],[.177,.052],[.175,.029],[.134,.005],[-.029,-.032],[-.145,-.024],[-.167,0]]
+        .map(([z,y])=>[t*1.081,1.282+y+.028*t*t,2.015+z+.048*t*t])
+    })
+    surface(spoiler,trim,foil)
+  }else{
   const wing=rounded(spoiler,trim,0,1.291,2.015,2.182,.063,.312,.03)
   wing.rotation.x=-.11
   const lip=box(spoiler,black,0,1.319,2.164,2.174,.067,.028)
   lip.rotation.x=-.25
+  }
   rounded(spoiler,lights.red,0,1.301,2.186,.624,.023,.013,.004)
   for(let i=-1;i<=1;i++){
     const emblem=box(g,chrome,i*.057,.858,2.287,.036,.122,.021)
@@ -229,9 +279,9 @@ function tail(g,paint,black,trim,chrome,lights,tex,detail,spoiler){
   if(detail) for(let j=0;j<4;j++) box(g,chrome,.528+j*.055,.624,2.257,.039,.024,.012).rotation.z=-.21
 }
 function nose(g,paint,trim,black,lights) {
-  rounded(g,paint,0,.401,-2.064,1.949,.45,.413,.088)
-  rounded(g,black,0,.338,-2.267,1.64,.22,.052,.025)
-  rounded(g,trim,0,.174,-2.154,2.04,.079,.359,.021)
+  rounded(g,paint,0,.401,-2.064,1.949,.45,.413,.151)
+  if(g.userData.simple)rounded(g,black,0,.338,-2.267,1.64,.22,.052,.025)
+  if(g.userData.simple)rounded(g,trim,0,.174,-2.154,2.04,.079,.359,.021)
   for(const n of [-1,1]){
     if(g.userData.simple){
       rounded(g,black,n*.662,.63,-2.188,.546,.174,.139,.057).rotation.y=-n*.22
@@ -290,13 +340,13 @@ function distantCar(root,color,material,id) {
 }
 
 export function createCars(){
-  const textures=cars.map(spec=>carTextures(spec.number))
+  const textures=cars.map(spec=>carTextures(spec))
   const trim=metal(0x202634,.47,.32),black=matte(0x10131a,{side:T.DoubleSide}),chrome=metal(0xd7d9d4,.83,.18)
   const finish=finishMaterials()
   const darkGlass=metal(0x10253b,.61,.19)
   const glazing=new T.MeshPhysicalMaterial({
-    color:0x132537,metalness:.39,roughness:.152,clearcoat:.76,clearcoatRoughness:.096,
-    side:T.DoubleSide,envMapIntensity:.72,transparent:true,opacity:.66,depthWrite:false,
+    color:0x081627,metalness:.27,roughness:.096,clearcoat:1,clearcoatRoughness:.055,
+    side:T.DoubleSide,envMapIntensity:.63,transparent:true,opacity:.79,depthWrite:false,
   })
   const ruby=metal(0x980816,.23,.31),center=unlit(0x640714),white=unlit(0xfffdef),pink=unlit(0xffab86)
   const wheels=new Map(),forged=wheelBuilder({rounded,cylinder,combine})
@@ -314,11 +364,14 @@ export function createCars(){
     const spoiler=detail?new T.Group():body
     if(detail)body.add(spoiler)
     const mats={paint,trim,glass,black,chrome,lights,tex,spoiler,finish}
-    const helpers={line,rounded,cylinder,combine}
+    const helpers={line,rounded,cylinder,combine:join,section}
     root.add(body)
     root.scale.set(...spec.scale)
     body.userData.simple=!detail
-    shell(body,paint,black,trim)
+    body.userData.curved=spoiler.userData.curved=true
+    const {bend,form}=coachwork(spec.id)
+    function join(g){g.userData.curved=true;combine(g)}
+    shell(body,spec,mats,helpers)
     if(spec.id==='gt'){
       cabin(body,paint,glass,trim)
       tail(body,paint,black,trim,chrome,lights,tex,detail,spoiler)
@@ -326,33 +379,46 @@ export function createCars(){
     nose(body,paint,trim,black,lights)
     let wings,wraps
     if(detail){
+      fascia(body,spec,mats,helpers)
       details(body,spec,mats,helpers)
       lamps(body,spec,mats,helpers)
       cockpit(body,spec,mats,helpers)
       combine(spoiler)
       wings=[spoiler,...aero(body,spec,mats,helpers)]
-      wraps=graphics(body,spec,section,tex,combine)
+      wraps=graphics(body,spec,section,tex,join)
       for(const g of [...wings.slice(1),...wraps.slice(1)])g.visible=false
     }
     combine(body)
+    body.traverse(node=>{if(node.isMesh)bend(node.geometry)})
+    function mount(rim,code){
+      const parts=wheels.get(code)
+      const install=template=>{
+        const wheel=template.clone()
+        wheel.scale.z=spec.scale[1]/spec.scale[2]
+        wheel.scale.x=spec.scale[1]/spec.scale[0]
+        wheel.rotation.y=rim.n<0?Math.PI:0
+        rim.steer.add(wheel)
+        return wheel
+      }
+      rim.wheel=install(detail?parts.showroom:parts)
+      if(detail)rim.racing=install(parts.racing)
+    }
     for(const n of [-1,1])for(const z of wheelZ){
       const steer=new T.Group()
       root.add(steer)
       steer.position.set(n*(z>0?.931:.894),.396,z)
-      const wheel=wheels.get(key).clone()
-      wheel.scale.z=spec.scale[1]/spec.scale[2]
-      wheel.scale.x=spec.scale[1]/spec.scale[0]
-      wheel.rotation.y=n<0?Math.PI:0
-      steer.add(wheel)
-      rims.push({steer,wheel,n,front:z<0})
-      if(detail)forged.caliper(steer,n)
+      const rim={steer,n,front:z<0}
+      mount(rim,key)
+      if(detail)rim.caliper=forged.caliper(steer,n,spec)
+      rims.push(rim)
     }
     mesh(root,new T.PlaneGeometry(3.35,6.63),tex.ao,0,.028,0).rotation.x=-Math.PI/2
     const fire=[]
     const exhaust={gt:[.616,.285,2.36],rally:[.762,.296,2.41],nova:[.748,.572,2.354],v8:[.738,.285,2.422]}[spec.id]
+    form(...exhaust,V()).toArray(exhaust)
     for(const n of [-1,1])for(const i of (spec.id==='gt'&&detail?[0,1]:[0])){
       const mat=unlit(i?0x9ffaff:0x18beff,{transparent:true,opacity:.81,blending:T.AdditiveBlending,depthWrite:false})
-      const f=mesh(root,new T.ConeGeometry(spec.id==='gt'?.078:.097,.78,10),mat,n*(exhaust[0]+i*.164),exhaust[1],exhaust[2]+.39)
+      const f=mesh(root,new T.ConeGeometry(spec.id==='gt'?.078:.097,.78,10),mat,n*(exhaust[0]+i*.147),exhaust[1],exhaust[2]+.39)
       f.rotation.x=Math.PI/2
       f.visible=false;fire.push(f)
     }
@@ -360,20 +426,21 @@ export function createCars(){
     let current=0
     function configure({color,wing,wheel,wrap}){
       paint.color.set(color)
-      paint.metalness=color===0x242c38?.62:color===0xf6f7f4?.25:.36
+      const black=color===0x242c38,pearl=color===0xf6f7f4
+      paint.metalness=black?.78:pearl?.46:.65
+      paint.roughness=pearl?.255:.193
+      paint.clearcoat=1
+      paint.clearcoatRoughness=.069
+      paint.color.multiplyScalar(black?1.35:pearl?.81:.84)
       wings.forEach((g,i)=>g.visible=i===wing)
       wraps.forEach((g,i)=>g.visible=i===wrap)
       if(current===wheel)return
       current=wheel
-      const code=wheel?'sport'+wheel:key
+      const code=wheel?key+'sport'+wheel:key
       if(!wheels.has(code))wheels.set(code,forged.build(spec.id,wheel))
       for(const rim of rims){
-        const replacement=wheels.get(code).clone()
-        replacement.scale.copy(rim.wheel.scale)
-        replacement.rotation.copy(rim.wheel.rotation)
-        rim.steer.remove(rim.wheel)
-        rim.steer.add(replacement)
-        rim.wheel=replacement
+        rim.steer.remove(rim.wheel,rim.racing)
+        mount(rim,code)
       }
     }
     return {root,body,paint,red,rims,fire,far,spec,exhaust,configure}

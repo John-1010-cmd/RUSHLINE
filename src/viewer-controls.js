@@ -126,7 +126,7 @@ export function viewerControls(race,view,selectCar){
     else if(view.expanded){
       if(k==='Escape')reset()
       else if(k==='KeyQ'||k==='KeyE'){if(!e.repeat)change(k==='KeyE'?1:-1)}
-      else if(/^Digit[1-4]$/.test(k))show(shots[Number(k.at(-1))-1].dataset.shot)
+      else if(/^Digit[1-5]$/.test(k))show(shots[Number(k.at(-1))-1].dataset.shot)
       else return true
     }else return false
     e.preventDefault()

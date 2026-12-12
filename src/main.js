@@ -1,6 +1,7 @@
 import { createScene } from './scene.js'
 import { Race } from './race.js'
-import { LENGTH,LAPS } from './track.js'
+import { course,courses,LENGTH,LAPS } from './track.js'
+import { selectCourse } from './features.js'
 import { controls } from './controls.js'
 import { makeHUD, gearFor } from './hud.js'
 import { Sound } from './audio.js'
@@ -15,6 +16,8 @@ if(mobile)bindPageGestures(document)
 const guard=landscapeGuard()
 let store
 try{store=window.localStorage}catch{}
+const savedCourse=new URLSearchParams(location.search).get('track')
+selectCourse(savedCourse)
 const prefs=profile(store)
 const race=new Race(prefs.records,prefs.saveRecords)
 race.model=prefs.model
@@ -24,11 +27,34 @@ async function run(){
   await Promise.all([document.fonts.load('italic 800 48px Display'),document.fonts.load('600 16px Label')])
   await guard.wait()
   const scene=createScene($('world'),mobile?prefs.settings.quality:null)
-  const hud=makeHUD()
+  let hud=makeHUD()
   const sound=new Sound()
   const shop=workshop(race,scene,prefs)
   const ui=controls(race,input,sound,shop,prefs,{mobile,scene,guard})
-  $('length').textContent=(LENGTH/1000).toFixed(2)+' KM'
+  function courseInfo(){
+    document.body.dataset.course=course.id
+    $('courseName').textContent=course.name
+    $('courseTitle').textContent=course.title
+    $('world').setAttribute('aria-label','RUSHLINE '+course.name+'赛道')
+    $('switchTrack').title='切换到'+courses.find(c=>c!==course).name+' (H)'
+    $('length').textContent=(LENGTH/1000).toFixed(2)+' KM'
+  }
+  function switchTrack(){
+    if(race.mode!=='menu'||guard.blocked||$('panel').open||scene.view.tuning||scene.view.expanded)return
+    $('switchTrack').blur()
+    selectCourse(courses.find(c=>c!==course).id)
+    race.records=prefs.records
+    race.reset()
+    race.mode='menu'
+    scene.changeCourse()
+    hud=makeHUD()
+    courseInfo()
+    const url=new URL(location.href)
+    url.searchParams.set('track',course.id)
+    try{history.replaceState(null,'',url)}catch{}
+  }
+  courseInfo()
+  $('switchTrack').onclick=switchTrack
   $('laps').textContent=LAPS
   $('totalLap').textContent='/ '+LAPS
   $('menu').hidden=false

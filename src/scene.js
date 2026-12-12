@@ -1,12 +1,13 @@
 import * as T from 'three'
 import { V, canvasTexture } from './geometry.js'
+import { expressway } from './expressway.js'
 import { buildHorizon } from './horizon.js'
 import { buildRoad } from './road.js'
 import { createCars } from './car.js'
 import { reflection } from './paint.js'
 import { createStudio } from './studio.js'
 import { Turntable } from './turntable.js'
-import { sample, at, clamp, trackGap } from './track.js'
+import { sample, at, clamp, trackGap, course } from './track.js'
 import { buildItems } from './track-items.js'
 import { makeEffects } from './effects.js'
 import { makeGhost, rivalEffects } from './replay-view.js'
@@ -58,7 +59,7 @@ export function createScene(canvas,mobileQuality=null) {
   const sky=new T.HemisphereLight(0xfffcfa,0xc1ccf1,1.84)
   scene.add(sky)
   scene.fog=new T.FogExp2(0xc3e1f0,.00251)
-  scene.environment=reflection()
+
   const sun=new T.DirectionalLight(0xffefd5,2.18)
   let level=qualityLevels[mobileQuality??'high']
   sun.castShadow=level.shadow>0
@@ -67,10 +68,40 @@ export function createScene(canvas,mobileQuality=null) {
   sun.shadow.bias=-.00024
   Object.assign(sun.shadow.camera,{left:-33,right:33,top:33,bottom:-33,near:1,far:142})
   scene.add(sun,sun.target)
-  const horizon=buildHorizon(scene)
-  const updateRoad=buildRoad(scene)
-  const updateItems=buildItems(scene)
-  const updateLandmarks=landmarks(scene)
+  // Only the active route is visible. Its world is built once on first use.
+  const worlds=new Map()
+  let active,night
+  function changeCourse(){
+    night=course.id==='night'
+    if(active)active.group.visible=false
+    if(!worlds.has(course)){
+      const group=new T.Group()
+      scene.add(group)
+      const items=buildItems(group)
+      let world
+      if(night)world=expressway(group)
+      else{
+        const horizon=buildHorizon(group),road=buildRoad(group),places=landmarks(group)
+        world={env:reflection(),draw(race,t,camera,level,menu){
+          places(t,menu?47:race.player.d)
+          horizon(t,camera)
+          road(camera.position,menu?445:level.scenery)
+        }}
+      }
+      worlds.set(course,{group,items,...world})
+    }
+    active=worlds.get(course)
+    active.group.visible=true
+    scene.environment=active.env
+    scene.fog.color.set(night?0x243854:0xc3e1f0)
+    scene.fog.density=night?.0032:.00251
+    sky.color.set(night?0xbad8ff:0xfffcfa)
+    sky.groundColor.set(night?0x516194:0xc1ccf1)
+    sky.intensity=night?.91:1.84
+    sun.color.set(night?0xc1dcff:0xffefd5)
+    sun.intensity=night?1.31:2.18
+    dirty=true
+  }
   const effects=makeEffects(scene)
   const {getPlayer,bots}=createCars()
   let hero=getPlayer(0)
@@ -81,6 +112,7 @@ export function createScene(canvas,mobileQuality=null) {
   const view=new Turntable(),studio=createStudio(renderer,view,scene,camera)
   let w,h,ratio,menu,clock=0,follow=0,extraFov=0
   let quality=1,frames=0,elapsed=0,dirty=true,previousMode
+  changeCourse()
   function resolution(){
     renderer.setPixelRatio(pixelRatio(level,menu!==false,w,h,window.devicePixelRatio,quality))
   }
@@ -114,7 +146,7 @@ export function createScene(canvas,mobileQuality=null) {
   }
   resize()
   window.addEventListener('resize',resize)
-  function park(car,d,x,heading,wheel,dist,far=false){
+  function park(car,d,x,heading,steering,dist,far=false){
     const q=sample(d)
     car.root.position.copy(at(q,x,.022))
     car.root.rotation.set(Math.atan(q.slope),q.yaw-heading,0,'YXZ')
@@ -124,9 +156,14 @@ export function createScene(canvas,mobileQuality=null) {
     for(const rim of car.rims){
       rim.steer.visible=!far
       if(far)continue
-      const angle=Math.atan(Math.tan(wheel)/(1-rim.n*.9*Math.tan(wheel)/car.spec.wheelbase))
+      const angle=Math.atan(Math.tan(steering)/(1-rim.n*.9*Math.tan(steering)/car.spec.wheelbase))
       rim.steer.rotation.y=rim.front?-angle:0
-      rim.wheel.rotation.x=-dist/car.spec.radius
+      const wheel=rim.racing&&!menu?rim.racing:rim.wheel
+      if(rim.racing){
+        rim.racing.visible=!menu
+        rim.wheel.visible=rim.caliper.visible=menu
+      }
+      wheel.rotation.x=-dist/car.spec.radius
     }
     return q
   }
@@ -145,14 +182,14 @@ export function createScene(canvas,mobileQuality=null) {
     renderer.shadowMap.needsUpdate=!menu&&(dirty||previousMode!==race.mode)
     previousMode=race.mode
     dirty=false
-    // The coast, lighting and vehicle setup stay fixed between menu changes.
+    // Reuse the course backdrop while rotating or zooming the model.
     if(menu&&!capture)return studio(hero,dt,{w,h,capture})
     let q
     if(menu) {
       q=park(hero,47,1.51,0,0,0)
       const a=.776,distance=7.83
       camera.position.copy(at(q,1.51+Math.sin(a)*distance,2.48,-Math.cos(a)*distance))
-      camera.lookAt(at(q,1.51,1.31,-.05))
+      camera.lookAt(at(q,1.51,night?2.54:1.31,-.05))
       const span=ratio<=.94?6.86:9.42
       camera.fov=2*Math.atan(Math.max(span/ratio,3.92)/(2*distance))*180/Math.PI
       camera.setViewOffset(w,h,ratio<=.94?0:-w*.164,0,w,h)
@@ -206,12 +243,16 @@ export function createScene(canvas,mobileQuality=null) {
       }
     })
     replay(race)
-    smoke(dt,p,q,race.mode==='race'&&p.drift,menu||race.mode==='countdown',level.particles)
+    smoke(dt,p,q,!night&&race.mode==='race'&&p.drift,menu||night||race.mode==='countdown',level.particles)
     effects(race,frozen?0:dt,hero,input.brake,level.particles)
-    updateItems(race,clock)
-    updateLandmarks(clock,menu?47:p.d)
-    horizon(clock,camera)
-    updateRoad(camera.position,menu?445:level.scenery)
+    if(night){
+      // Passing under alternating pools of warm and cool road lighting.
+      const light=Math.pow(.5+.5*Math.cos((p.d-23)*Math.PI/18),3)
+      sun.intensity=1.04+light*1.68
+      sun.color.setRGB(.54+.42*light,.72+.06*light,1-.32*light)
+    }
+    active.items(race,clock)
+    active.draw(race,clock,camera,level,menu)
     sun.position.copy(sun.target.position).add(V(43,65,39))
     if(menu)studio(hero,dt,{w,h,capture})
     else renderer.render(scene,camera)
@@ -222,7 +263,7 @@ export function createScene(canvas,mobileQuality=null) {
     scene.add(hero.root)
     dirty=true
   }
-  return {draw,select,view,setQuality,get fps(){return level.fps},
+  return {draw,select,view,changeCourse,setQuality,get fps(){return level.fps},
     configure(settings){hero.configure(settings);dirty=true},
   }
 }

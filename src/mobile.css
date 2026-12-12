@@ -312,3 +312,28 @@ html.mobile{
   .mobile #map{width:27vh}
   .mobile #panel{padding-top:7px;padding-bottom:7px}
 }
+.courseHeading{display:flex;gap:1.2em;align-items:center;font-size:clamp(12px,1vw,20px)}
+#switchTrack{display:flex;align-items:center;gap:.38em;white-space:nowrap;position:relative;font-weight:700;line-height:1.5;color:#fff;background:#091b30a8;border:1px solid #ffffff63;border-radius:2em;padding:.3em .88em}
+#switchTrack svg{color:#ff8252;stroke-width:2.2}
+#switchTrack:hover{background:#24405ac9}
+#switchTrack::after{content:"";position:absolute;inset:-.45em -.15em}
+.mobile .courseHeading{font-size:clamp(10px,2.8vh,15px);gap:.95em}
+.mobile .courseHeading .eyebrow{font-size:1.08em;letter-spacing:.165em}
+.mobile #switchTrack{padding:.2em .6em}
+@media(max-width:670px){
+  .mobile .courseHeading{gap:.55em}
+  .mobile .courseHeading .eyebrow{letter-spacing:.10em}
+  .mobile .courseHeading i{display:none}
+}
+@media(max-height:307px){
+  .mobile .courseHeading{position:absolute;right:0;top:1px}
+  .mobile .track-name{font-size:min(5vw,10.15vh)}
+}
+@media(max-width:620px){
+  .mobile .inspecting #shotList button{padding:0 .41em}
+  .mobile #parts>div[data-category=wrap]{grid-template-columns:1.18fr 1.25fr 1.8fr 1.8fr 1.25fr}
+}
+@media(max-width:530px){
+  .mobile .inspecting #shotList button{letter-spacing:0;padding:0 .34em}
+  .mobile .inspecting #viewerTools button{min-width:30px}
+}

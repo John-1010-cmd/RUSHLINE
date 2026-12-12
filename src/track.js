@@ -16,9 +16,24 @@ const controls = [
   [161,28,802],[87,35,718],[113,34,631],[229,27,554],[241,22,485],[197,20,429],
   [116,23,371],[120,20,277],[185,16,192],[161,14,128],[36,14,93],
 ]
-const curve = new CatmullRomCurve3(controls.map(p=>new Vector3(...p)),true)
-curve.arcLengthDivisions = 16000
-export const LENGTH = curve.getLength()
+// R7 climbs from the financial district to a long viaduct, then loops
+// through the docklands and returns past the west interchange.
+const expressway=[
+  [0,20,0],[0,20,-215],[60,22,-420],[227,26,-520],
+  [520,32,-526],[753,36,-584],[870,39,-753],[1020,43,-839],
+  [1204,45,-787],[1304,48,-583],[1304,52,-246],[1304,55,145],
+  [1304,51,459],[1237,42,660],[1056,35,730],[865,27,647],
+  [693,21,445],[560,19,422],[474,17,518],[499,18,693],
+  [452,22,865],[286,27,969],[73,25,966],[-83,23,868],
+  [-117,19,706],[-44,17,557],[111,16,480],[171,17,375],
+  [139,18,282],[26,20,176],
+]
+export const courses=[
+  {id:'coast',name:'蔚蓝海岸',title:'AZURE COAST',key:'rushline:azure-coast:5315:1',points:controls},
+  {id:'night',name:'夜雨高速',title:'NIGHT EXPRESS',key:'rushline:night-express:1',points:expressway},
+]
+export let course,LENGTH
+let N,table
 export const LAPS = 2
 export const fromFinish = metres => LENGTH-metres
 export const clamp = (x,min,max) => Math.max(min,Math.min(x,max))
@@ -37,17 +52,33 @@ export function seedRandom(seed) {
 }
 
 // Interpolate a uniform table so scenery, opponents and physics share an identical line.
-const N = Math.ceil(LENGTH*2)
-const table = Array.from({length:N}, (_,i) => {
-  const v = curve.getPointAt(i/N)
-  const t = curve.getTangentAt(i/N)
-  const m = Math.hypot(t.x,t.z)
-  return {x:v.x, y:v.y, z:v.z, tx:t.x/m, tz:t.z/m, slope:t.y/m}
-})
-for (let i=0; i<N; i++) {
-  const a=table[(i+N-8)%N], b=table[(i+8)%N]
-  table[i].k=(a.tx*b.tz-a.tz*b.tx)/(16*LENGTH/N)
+function buildTable(points){
+  const curve=new CatmullRomCurve3(points.map(p=>new Vector3(...p)),true)
+  curve.arcLengthDivisions=16000
+  const LENGTH=curve.getLength()
+  const N = Math.ceil(LENGTH*2)
+  const table = Array.from({length:N}, (_,i) => {
+    const v = curve.getPointAt(i/N)
+    const t = curve.getTangentAt(i/N)
+    const m = Math.hypot(t.x,t.z)
+    return {x:v.x, y:v.y, z:v.z, tx:t.x/m, tz:t.z/m, slope:t.y/m}
+  })
+  for (let i=0; i<N; i++) {
+    const a=table[(i+N-8)%N], b=table[(i+8)%N]
+    table[i].k=(a.tx*b.tz-a.tz*b.tx)/(16*LENGTH/N)
+  }
+  return {LENGTH,table}
 }
+const routes=new Map()
+export function setRoute(id){
+  course=courses.find(c=>c.id===id)||courses[0]
+  if(!routes.has(course))routes.set(course,buildTable(course.points))
+  const route=routes.get(course)
+  LENGTH=route.LENGTH
+  table=route.table
+  N=table.length
+}
+setRoute('coast')
 export function sample(d) {
   const v=wrap(d)*N/LENGTH, i=Math.floor(v), t=v-i
   const a=table[i%N], b=table[(i+1)%N]

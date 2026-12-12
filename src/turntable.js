@@ -8,6 +8,7 @@ const shots={
   whole:{angle:home,point:[0,.83,0],zoom:1.42},
   front:{angle:2.62,point:[.38,.65,-1.98],zoom:2.54},
   rim:{angle:1.91,point:[1,.475,-1.397],zoom:4.4},
+  side:{angle:Math.PI/2,point:[0,.73,0],zoom:1.59},
   rear:{angle:.41,point:[.36,.77,1.99],zoom:2.6},
 }
 const emptyPose=()=>({angle:home,zoom:1,x:0,y:.83,z:0,px:0,py:0,expanded:0})
@@ -65,7 +66,7 @@ export class Turntable {
     this.auto=false
     this.shot=key
     const [x,y,z]=shot.point
-    const zoom=key==='whole'?this.wholeZoom:shot.zoom
+    const zoom=key==='whole'?this.wholeZoom:key==='side'?Math.min(shot.zoom,this.homeSpan/6.04):shot.zoom
     const angle=keepAngle?this.pose.angle:this.near(shot.angle)
     Object.assign(this.goal,{angle,zoom,x,y,z,px:0,py:0,expanded:1})
   }

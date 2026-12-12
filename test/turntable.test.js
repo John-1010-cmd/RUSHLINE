@@ -46,7 +46,7 @@ test('pausing auto rotation stops motion and shot transitions take the short arc
   const angle=v.pose.angle
   close(frame(v).angle,angle)
   v.turn(-13*Math.PI,true)
-  for(const shot of ['rear','front','rim','whole']){
+  for(const shot of ['rear','front','rim','side','whole']){
     v.focus(shot)
     assert.ok(Math.abs(v.goal.angle-v.pose.angle)<=Math.PI)
     frame(v)
@@ -74,6 +74,20 @@ test('model-specific lamp, rim and tail targets remain central at all aspect rat
       v.focus(shot)
       const pos=project(v,aspect,car)(...point)
       assert.ok(Math.abs(pos.x)<.52&&Math.abs(pos.y)<.51,car.id+' '+shot+' '+aspect)
+    }
+  }
+})
+
+test('side preset centers the complete profile for both phone and desktop screens',()=>{
+  for(const aspect of [1.5,1.78,2.18,2.33])for(const car of cars){
+    const view=new Turntable()
+    frame(view,aspect,car)
+    view.focus('side')
+    const screen=project(view,aspect,car)
+    close(Math.sin(view.pose.angle),1)
+    for(const z of [-2.39,2.44])for(const y of [.19,1.05]){
+      const edge=screen(.98,y,z)
+      assert.ok(Math.abs(edge.x)<1&&Math.abs(edge.y)<1,car.id+' '+aspect)
     }
   }
 })

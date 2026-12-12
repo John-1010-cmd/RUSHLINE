@@ -9,7 +9,14 @@ export function gearFor(speed){
 export function makeHUD(){
   const canvas=$('map'), c=canvas.getContext('2d')
   const route=new Path2D()
-  const coords=q=>[270+(q.x-514)*.264,210+(q.z-378)*.264]
+  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity
+  for(let d=0;d<LENGTH;d+=10){
+    const {x,z}=sample(d)
+    left=Math.min(left,x);right=Math.max(right,x)
+    top=Math.min(top,z);bottom=Math.max(bottom,z)
+  }
+  const scale=Math.min(488/(right-left),366/(bottom-top))
+  const coords=q=>[270+(q.x-(left+right)/2)*scale,210+(q.z-(top+bottom)/2)*scale]
   for(let d=0;d<LENGTH;d+=5)route.lineTo(...coords(sample(d)))
   route.closePath()
   const base=document.createElement('canvas')

@@ -30,20 +30,8 @@ export function details(g,spec,m,helpers){
   const {trim,black,chrome,lights,paint}=m
   const {rounded,line,cylinder}=helpers
   const rally=spec.id==='rally',nova=spec.id==='nova',v8=spec.id==='v8'
-  const accent=unlit(0xff4c25)
-  // Layered cooling ducts, brake intakes and a bolted splitter.
-  for(let j=0;j<2;j++)rounded(g,trim,0,.301+j*.076,-2.311,1.18,.012,.017,.005)
-  for(let j=-3;j<=3;j++)box(g,black,j*.165,.335,-2.312,.012,.19,.018).rotation.z=.21
+  const accent=new T.MeshStandardMaterial({color:0xdd401b,metalness:.48,roughness:.26})
   for(const s of [-1,1]){
-    const duct=rounded(g,black,s*.782,.349,-2.301,.346,.219,.083,.041)
-    duct.rotation.y=-s*.135
-    for(let i=0;i<3;i++){
-      box(g,trim,s*.801,.297+i*.055,-2.339,.237,.025,.032).rotation.y=-s*.135
-    }
-    for(let i=0;i<4;i++)cylinder(g,chrome,s*(.148+i*.225),.17,-2.337,.009,.015,'z',8)
-    rounded(g,trim,s*.987,.162,-1.959,.104,.111,.555,.038).rotation.y=-.14*s
-    line(g,chrome,[[s*1.055,1.013,-.686],[s*1.128,1.021,-.674],[s*1.216,1.023,-.693]],.005)
-    rounded(g,lights.white,s*1.221,1.005,-.802,.056,.014,.075,.006)
     // Fuel cap, side marker and recessed exhaust surround.
     rounded(g,lights.ruby,s*1.055,.582,2.005,.022,.032,.21,.009)
     rounded(g,trim,s*1.018,.819,-1.786,.029,.057,.149,.018)
@@ -58,25 +46,40 @@ export function details(g,spec,m,helpers){
     }else if(v8){
       for(let i=0;i<3;i++)box(g,trim,s*(.153+i*.13),.25,2.313,.028,.179,.103)
     }else{
-      for(let j=0;j<4;j++)box(g,trim,s*(.529+j*.064),.84+j*.017,-1.453+j*.116,.13,.02,.071).rotation.y=s*.22
+      for(let j=0;j<4;j++){
+        const z=-1.52+j*.098
+        const row=(dz,lip)=>[0,.1,.5,.9,1].map(t=>{
+          const d=z+dz+.044*t, [,w,y,h]=helpers.section(d)
+          return [s*w*(.496+.175*t),y+.54*(h-y)*(.016+t*.175)/.26+.004+lip*Math.sin(t*Math.PI),d]
+        })
+        surface(g,black,[row(0,0),row(.09,0)])
+        surface(g,trim,[row(.004,.002),row(.06,.022),row(.074,.018)])
+      }
     }
     const back=nova?2.339:2.315
     for(const y of [.37,.395,.42])box(g,trim,s*.451,y,back,.203,.009,.027)
     rounded(g,lights.red,s*.837,.461,nova?2.323:2.282,.194,.022,.024,.006)
   }
-  cylinder(g,chrome,1.059,.827,1.963,.089,.021,'x')
-  cylinder(g,trim,1.064,.827,1.963,.078,.016,'x')
-  for(let i=0;i<6;i++){
-    const a=i*Math.PI/3
-    cylinder(g,chrome,1.075,.827+Math.cos(a)*.061,1.963+Math.sin(a)*.061,.007,.008,'x',6)
+  if(!nova){
+    const r=v8?.109:rally?.073:.082
+    cylinder(g,v8?chrome:trim,1.059,.827,1.963,r,.021,'x')
+    cylinder(g,rally?black:paint,1.067,.827,1.963,r-.009,.015,'x')
+    if(v8){
+      cylinder(g,trim,1.075,.827,1.963,.086,.009,'x')
+      rounded(g,chrome,1.085,.827,1.963,.021,.032,.15,.009)
+    }
+    if(rally)for(let i=0;i<6;i++){
+      const a=i*Math.PI/3
+      cylinder(g,chrome,1.076,.827+Math.cos(a)*.053,1.963+Math.sin(a)*.053,.007,.008,'x',6)
+    }
   }
-  const hook=mesh(g,new T.TorusGeometry(.053,.013,6,18),accent,-.353,.266,2.402)
-  hook.rotation.y=.28
-  box(g,black,-.353,.312,2.359,.089,.035,.106)
-  for(let j=-1;j<=1;j++)box(g,chrome,j*.035,.555,-2.289,.02,.079,.016).rotation.z=-.41
+  if(rally||spec.id==='gt'){
+    const hook=mesh(g,new T.TorusGeometry(.053,.013,6,18),accent,-.353,.266,2.402)
+    hook.rotation.y=.28
+    box(g,black,-.353,.312,2.359,.089,.035,.106)
+  }
   // Sill blades and paired wipers follow the cowl height.
   for(const s of [-1,1]){
-    line(g,trim,[[s*1.032,.165,-.87],[s*1.071,.142,-.58],[s*1.084,.14,.46],[s*1.099,.183,.87]],.012)
     const cowl=nova?-1.149:v8?-.798:-.957
     const y=nova?.93:v8?.996:.958
     line(g,black,[[s*.646,y-.014,cowl],[s*.351,y,cowl+.014],[s*.029,y+.028,cowl+.029]],.011)
@@ -103,7 +106,7 @@ function wrapTexture(style,spec){
     c.lineWidth=13;c.strokeStyle='#111926';c.strokeText(spec.number,labelX,156)
     c.fillStyle='#fff';c.fillText(spec.number,labelX,156)
   })
-  return unlit(0xffffff,{map:tex,transparent:true,alphaTest:.25,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2})
+  return new T.MeshStandardMaterial({map:tex,metalness:.3,roughness:.27,alphaTest:.25,polygonOffset:true,polygonOffsetFactor:-2})
 }
 
 export function graphics(body,spec,section,tex,combine){
@@ -113,9 +116,10 @@ export function graphics(body,spec,section,tex,combine){
     body.add(g)
     const decal=i?wrapTexture(i,spec):tex.decal
     for(const n of [-1,1]){
-      const lengths=Array.from({length:23},(_,j)=>((i?.875:.545)-j/22*(i?1.77:1.157))*n)
-      const rows=[.83,.683,.545,.401,.27].map((h,j)=>lengths.map(z=>{
-        const factor=[1.008,1.007,1.003,.996,.985][j]
+      const center=!i&&spec.id==='rally'?-.27:!i&&spec.id==='nova'?-.18:0
+      const lengths=Array.from({length:26},(_,j)=>center+(.5-j/25)*(i?1.77:1.157)*n)
+      const rows=Array.from({length:18},(_,j)=>.83-.56*j/17).map(h=>lengths.map(z=>{
+        const factor=1.011-.024*((.83-h)/.56)**2
         return [n*section(z)[1]*factor,h,z]
       }))
       surface(g,decal,rows,true)
