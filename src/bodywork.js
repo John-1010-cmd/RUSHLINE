@@ -1,45 +1,79 @@
 import * as T from 'three'
 import { box, mesh, surface, unlit } from './geometry.js'
 
-// Each row describes one roof section from front to rear. The racing chassis
-// is shared, while the glasshouse, pillars, spoiler and rear fascia are model-specific.
+// Blend the windscreen and backlight slopes into the roof. A small radius
+// gives the R2 two crisp corners. A broad radius carries the V8 roofline
+// smoothly into its fastback, without a flat spot at its highest point.
+const ramp=(z,r)=>r*Math.log1p(Math.exp(z/r))
 const profiles={
-  rally:[
-    [-1.02,.88,.868,.84,.906],[-.86,.91,.884,.825,1.122],[-.48,.937,.916,.803,1.54],
-    [-.34,.934,.93,.797,1.636],[-.19,.94,.936,.792,1.68],[.84,.959,.973,.8,1.695],
-    [1.41,.94,1.024,.814,1.678],[1.67,.92,1.03,.816,1.634],[1.97,.937,1.039,.864,1.255],
-    [2.064,.93,1.04,.87,1.065],
-  ],
-  nova:[
-    [-1.31,.829,.83,.77,.869],[-1.02,.88,.87,.766,.971],[-.594,.914,.903,.724,1.178],
-    [-.246,.921,.927,.693,1.277],[.064,.922,.94,.669,1.306],[.37,.919,.95,.665,1.312],
-    [.54,.91,.959,.665,1.298],[.79,.898,.96,.662,1.242],[1.192,.88,1.008,.66,1.135],
-    [1.61,.876,1.029,.691,1.044],
-  ],
-  v8:[
-    [-.874,.892,.89,.841,.934],[-.729,.898,.9,.825,1.069],[-.337,.911,.923,.773,1.395],
-    [-.157,.92,.935,.77,1.475],[.003,.924,.94,.767,1.484],[.632,.938,.959,.77,1.472],
-    [.808,.923,.973,.786,1.429],[1.143,.907,1.001,.808,1.261],[1.535,.878,1.026,.838,1.084],
-    [1.635,.87,1.035,.851,1.056],
-  ],
+  rally:{
+    stations:[-1.02,-.86,-.48,-.34,-.19,.84,1.41,1.67,1.97,2.064],
+    height:z=>1.689-.004*(z-.625)**2-1.104*ramp(-.317-z,.057)-1.667*ramp(z-1.699,.053),
+    sill:z=>.944+.046*z+.014*z*z-.058*Math.max(0,z-1.22)**2,
+    width:(z,y)=>.942-.125*(y-.95)-.036*(y-.95)**2-.009*(z-.48)**2,
+    back:7,quarter:7,
+  },
+  nova:{
+    stations:[-1.31,-1.02,-.594,-.246,.064,.37,.54,.79,1.192,1.61],
+    height:z=>1.332-.43*ramp(-.24-z,.156)-.26*ramp(z-.524,.19),
+    sill:z=>.898+.055*z+.08*z*z-.019*Math.min(0,z)**2,
+    width:(z,y)=>.902-.56*(y-.92)-.2*(y-.92)**2-.038*(z-.1)**2,
+    back:6,quarter:6,
+  },
+  v8:{
+    stations:[-.874,-.729,-.337,-.157,.003,.632,.808,1.143,1.535,1.635],
+    height:z=>1.54-.832*ramp(-.155-z,.162)-.505*ramp(z-.675,.222),
+    sill:z=>.926+.045*z+.059*z*z,
+    width:(z,y)=>.935-.218*(y-.94)-.095*(y-.94)**2-.018*(z-.24)**2,
+    back:6,quarter:7,
+  },
 }
 
-// Sample the same station curves for the glazing, the surrounds and the
-// louvres. Limit each tangent at extrema so the body stays under roof stripes.
-function stationAt(profile,z){
-  const i=Math.max(1,profile.findIndex(row=>row[0]>=z))
-  const a=profile[i-1],b=profile[i],width=b[0]-a[0],t=(z-a[0])/width
-  const before=profile[i-2],after=profile[i+1]
-  const slope=(x,y)=>x*y<=0?0:2*x*y/(x+y)
-  return a.map((v,j)=>{
-    const rate=(b[j]-v)/width
-    const start=before?slope(rate,(v-before[j])/(a[0]-before[0])):rate
-    const end=after?slope(rate,(after[j]-b[j])/(after[0]-b[0])):rate
-    return v+(b[j]-v)*t*t*(3-2*t)+width*t*(1-t)*((1-t)*start-t*end)
-  })
-}
 const crown=u=>.01-.019*u*u-.026*u**14
 const span=[-1,-.962,-.902,-.75,-.5,-.25,0,.25,.5,.75,.902,.962,1]
+function stationAt(profile,z){
+  const h=profile.height(z),lo=Math.min(h-.065,profile.sill(z))
+  return [z,profile.width(z,lo),lo,profile.width(z,h-.059)-.019,h]
+}
+
+function sections(profile,steps){
+  return profile.stations.flatMap((z,i)=>{
+    if(!i)return [stationAt(profile,z)]
+    const a=profile.stations[i-1]
+    return Array.from({length:steps},(_,j)=>stationAt(profile,a+(z-a)*(j+1)/steps))
+  })
+}
+
+const roofSteps=6
+// Keep racing stripes on the same stations as the roof skin.
+export function roofBands(id,from,to){
+  const profile=profiles[id]
+  return sections(profile,roofSteps).slice(3*roofSteps,profile.back*roofSteps+1)
+    .map(([z,,,w,h])=>[from,(from+to)/2,to].map(x=>[x,h+crown(x/w)+.003,z]))
+}
+
+// The glass reflection should depend only on the sheet, not on triangulation,
+// pillar positions or the size of the window opening.
+function glazing(g,glass,rows,profile,side=0){
+  const pane=surface(g,glass,rows,side<=0)
+  const {position,normal}=pane.geometry.attributes
+  const slope=(f,x)=>(f(x+.0001)-f(x-.0001))/.0002
+  const n=new T.Vector3()
+  for(let i=0;i<position.count;i++){
+    const x=position.getX(i),y=position.getY(i),z=position.getZ(i)
+    if(side){
+      n.set(side,-slope(h=>profile.width(z,h),y),-slope(d=>profile.width(d,y),z))
+    }else{
+      const height=(x,d)=>{
+        const [,,,w,h]=stationAt(profile,d)
+        return h+crown(x/w)
+      }
+      n.set(-slope(u=>height(u,z),x),1,-slope(d=>height(x,d),z))
+    }
+    n.normalize()
+    normal.setXYZ(i,n.x,n.y,n.z)
+  }
+}
 
 // A dark well, raked blades and a short return at each end replace the
 // rectangular blocks. Follow the actual bonnet contours across each bank.
@@ -79,13 +113,13 @@ function louvre(g,profile,z,depth,{trim,black}){
 
 // A flush pillar is a ribbon over the bowed glass, with its base and rake
 // located independently. The narrow return closes the cut edge at each side.
-function stile(g,s,profile,mat,z,rake,width){
+function stile(g,s,profile,mat,z,rake,width,offset=0){
   surface(g,mat,[0,.25,.5,.75,1].map(t=>[-1,-.89,-.65,.65,.89,1].map(u=>{
     const at=z+t*rake+u*width*.5
-    const [,w,lo,x,h]=stationAt(profile,at)
-    const side=w+(x+.019-w)*t+.084*(h-lo-.063)*t*(1-t)
-    const lift=Math.abs(u)===1?-.003:Math.abs(u)>.8?.009:.014
-    return [s*(side+lift),lo+.003+t*(h-.053-lo),at]
+    const [,,lo,,h]=stationAt(profile,at)
+    const y=lo+t*(h-.059-lo),side=profile.width(at,y)
+    const lift=Math.abs(u)===1?-.003:Math.abs(u)>.8?.007:.011
+    return [s*(side+lift+offset),y,at]
   })))
 }
 
@@ -145,59 +179,56 @@ export function bodywork(g,spec,m,helpers){
   const {line,rounded,cylinder}=helpers
   const rally=spec.id==='rally', nova=spec.id==='nova'
   const profile=profiles[spec.id],simple=g.userData.simple
-  const steps=simple?1:4,back=(rally?7:6)*steps,front=3*steps
-  const stations=simple?profile:profile.flatMap((p,i)=>{
-    if(!i)return [p]
-    const a=profile[i-1][0]
-    return Array.from({length:steps},(_,j)=>j===steps-1?p:stationAt(profile,a+(p[0]-a)*(j+1)/steps))
-  })
+  const steps=simple?1:roofSteps,back=profile.back*steps,front=3*steps
+  const stations=sections(profile,steps)
   const roof=stations.map(([z,,,x,h])=>simple?[
     [-x,h-.035,z],[-x*.91,h-.009,z],[0,h+.01,z],[x*.91,h-.009,z],[x,h-.035,z],
   ]:span.map(u=>[x*u,h+crown(u),z]))
-  surface(g,glass,roof.slice(0,front+1))
-  surface(g,rally?paint:trim,roof.slice(front,back+1))
-  surface(g,glass,roof.slice(back))
-  if(!simple)for(const i of [front,back])line(g,black,roof[i],.009)
+  glazing(g,glass,roof.slice(0,front+1),profile)
+  surface(g,rally?paint:trim,roof.slice(front,back+1),true)
+  glazing(g,glass,roof.slice(back),profile)
+  if(!simple)for(const i of [front,back])line(g,black,roof[i],.006)
   const ink=unlit(0xf8faee)
   for(const s of [-1,1]){
+    // Trim the window out of one continuous side sheet. Moving a roof
+    // station must never twist the glass around a door or its rear quarter.
     const sideRow=([z,w,lo,x,h])=>[
-      [s*w,lo-.034,z],[s*w,lo+.004,z],[s*(x+.019),h-.059,z],[s*x,h-.035,z],
+      [s*profile.width(z,lo-.08),lo-.08,z],[s*w,lo,z],
+      [s*(x+.019),h-.059,z],[s*x,h-.035,z],
     ]
-    const wall=stations.map(sideRow)
-    const pillar=(nova?6:7)*steps
-    // A gently bowed side window reflects a softbox across its full height.
-    const bow=([foot,a,b,top])=>{
-      const curve=[.24,.5,.76].map(t=>[
-        a[0]+(b[0]-a[0])*t+s*.084*Math.max(0,b[1]-a[1])*t*(1-t),
-        a[1]+(b[1]-a[1])*t,a[2],
-      ])
-      return [foot,a,...curve,b,top]
-    }
-    const panels=simple?wall:wall.map(bow)
-    surface(g,glass,panels.slice(0,pillar+1))
-    surface(g,paint,panels.slice(pillar))
-    if(simple)line(g,paint,wall.map(section=>section[3]),rally?.034:.027)
+    const wall=stations.map(sideRow),pillar=profile.quarter*steps
+    const panels=wall.map(([foot,a,b])=>{
+      if(simple)return [foot,a,b]
+      const curve=[.25,.5,.75].map(t=>{
+        const y=a[1]+(b[1]-a[1])*t,z=a[2]
+        return [s*profile.width(z,y),y,z]
+      })
+      return [foot,a,...curve,b]
+    })
+    glazing(g,glass,panels.slice(0,pillar+1),profile,s)
+    surface(g,paint,panels.slice(pillar),s<0)
+    if(simple)line(g,paint,wall.map(section=>section[3]),rally?.034:.029)
     else{
-      // Rolled metal edge over a separate rubber window channel.
-      surface(g,paint,wall.map(([,,,[x,y,z]])=>[
-        [x-s*.048,y+.02,z],[x-s*.025,y+.027,z],[x,y+.024,z],
-        [x+s*.019,y+.015,z],[x+s*.029,y-.006,z],[x+s*.026,y-.025,z],
-      ]))
-      line(g,m.finish.silver,wall.slice(0,pillar+1).map(([, [x,y,z]])=>[x+.014*s,y+.004,z]),.004)
+      // The folded roof rail mates to both the canopy and the glass.
+      surface(g,paint,wall.map(([,,edge,[x,y,z]])=>[
+        [x-s*.042,y+.011,z],[x-s*.023,y+.016,z],[x,y+.012,z],
+        [x+s*.014,y+.004,z],[x+s*.021,y-.011,z],edge,
+      ]),s<0)
+      if(!rally)line(g,m.finish.silver,wall.slice(0,pillar+1).map(([, [x,y,z]])=>[x+.012*s,y+.004,z]),.004)
     }
-    line(g,black,wall.slice(0,pillar+1).map(section=>section[1]),.016)
-    line(g,trim,wall.slice(0,pillar+1).map(section=>section[2]),.019)
-    line(g,paint,panels[pillar].slice(1),nova?.027:rally?.05:.037)
+    line(g,black,wall.slice(0,pillar+1).map(section=>section[1]),.014)
+    line(g,trim,wall.slice(0,pillar+1).map(section=>section[2]),rally?.014:.012)
+    line(g,paint,panels[pillar].slice(1),nova?.024:rally?.036:.029)
     if(rally){
       if(simple)line(g,black,sideRow(stationAt(profile,.2)).slice(1),.048)
       else{
         stile(g,s,profile,trim,.2,.039,.119)
-        stile(g,s,profile,black,.2,.039,.015)
+        stile(g,s,profile,black,.2,.039,.015,.002)
         stile(g,s,profile,trim,1.17,-.13,.043)
         line(g,trim,stations.slice(front,back+1).map(([z,,,x,h])=>[s*x*.862,h+.001,z]),.007)
       }
       // Rally rear window uprights, mud flaps and fender accents.
-      line(g,trim,[[s*.825,1.564,1.692],[s*.89,1.245,1.971],[s*.898,1.069,2.06]],.027)
+      line(g,trim,stations.slice(back).map(([z,,,x,h])=>[s*(x-.029),h+crown(1-.029/x)+.002,z]),.012)
       for(const z of [-.95,1.85])box(g,black,s*.919,.208,z,.32,.332,.044)
       if(simple)for(let j=0;j<3;j++){
         const z=.69+j*.067
@@ -252,7 +283,7 @@ export function bodywork(g,spec,m,helpers){
     }
     for(let i=0;i<count;i++){
       // Space each blade evenly along the glass, independent of spline knots.
-      const z0=profile[6][0],z1=profile.at(-1)[0]
+      const z0=profile.stations[profile.back],z1=profile.stations.at(-1)
       const depth=(z1-z0)/count,z=z0+(i+.5)*depth
       if(!simple){
         louvre(g,profile,z0+i*depth,depth,m)
@@ -267,7 +298,15 @@ export function bodywork(g,spec,m,helpers){
     rounded(spoiler,lights.red,0,1.65,1.921,.73,.032,.013,.005)
     if(simple)rounded(g,trim,0,1.714,.032,.702,.109,.317,.053)
     else scoop(g,m)
-    line(g,black,[[0,1.085,2.068],[.56,1.121,2.048]],.016)
+    // Lay the rubber blade on the curved hatch. One hinged arm leads back
+    // to the centre pivot just above the bottom seal.
+    const wiper=(x,z,gap)=>{
+      const [,,,w,h]=stationAt(profile,z)
+      return [x,h+crown(x/w)+.004,z+gap]
+    }
+    cylinder(g,trim,...wiper(0,2.047,.011),.027,.032)
+    line(g,trim,[wiper(0,2.047,.023),wiper(.114,2.036,.024),wiper(.408,2.012,.015)],.011)
+    line(g,black,[.129,.274,.408,.551,.687].map(x=>wiper(x,2.012,.005)),.009)
     line(g,trim,[[0,1.655,1.29],[0,1.925,1.518]],.009)
   }
 

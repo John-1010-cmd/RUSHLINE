@@ -17,6 +17,27 @@ body[data-mode=menu] #shade{background:linear-gradient(90deg,rgba(4,17,33,.70),r
 #splash span{font-size:14px;letter-spacing:2px}
 #brand{margin:0;position:absolute;left:var(--gutter);top:var(--row);display:flex;align-items:center;height:clamp(38px,3.37vw,60px);font:italic 800 clamp(28px,2.78vw,55px)/1 Display;letter-spacing:-.03em;transform:skew(-5deg);filter:drop-shadow(0 2px 6px #07192a22)}
 #brand img{width:1.18em;margin-right:.18em;transform:skew(5deg)}
+#designProfile{
+  position:absolute;left:36.4vw;top:7.4vh;width:min(36vw,34em);isolation:isolate;pointer-events:none;
+  font-size:clamp(13px,min(1.06vw,2.32vh),27px);text-shadow:0 1px 5px #041529bd,0 2px 12px #04152985
+}
+.tuning #designProfile,.inspecting #designProfile{display:none}
+#designProfile::before{
+  content:"";position:absolute;inset:-6em -4em -3em;z-index:-1;
+  background:radial-gradient(ellipse at center,#06193199 7%,#06193170 40%,transparent 73%)
+}
+[data-course=night] #designProfile::before{opacity:.38}
+#designProfile>div{display:flex;align-items:center;gap:1em;white-space:nowrap}
+#designTitle{display:flex;align-items:center;font-size:1.53em;letter-spacing:.04em}
+#designTitle::before{
+  content:"";width:.48em;height:.72em;transform:skew(-14deg);margin-right:.46em;
+  background:linear-gradient(90deg,var(--accent) 40%,transparent 40% 60%,var(--accent) 60%)
+}
+#designCategory{font:600 .95em/1 Label,sans-serif;letter-spacing:.19em;color:#e1eeff}
+#designProfile p{margin:.48em 0 0;color:#f4f8ff;font-weight:600;line-height:1.45;letter-spacing:.085em}
+@media(min-width:851px) and (min-height:571px){
+  #designProfile p{font-size:1.19em}
+}
 #actions{position:absolute;top:var(--row);right:var(--gutter);display:flex;gap:clamp(8px,.83vw,16px)}
 #actions button,#close{height:clamp(38px,3.37vw,60px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#0c203d55;backdrop-filter:blur(14px);border:1px solid #ffffff44;font-size:clamp(15px,1.32vw,22px);transition:background .15s,transform .15s}
 #actions button:hover,#close:hover{background:#132239bb;transform:translateY(-2px)}

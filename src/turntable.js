@@ -2,7 +2,7 @@ import {clamp,lerp} from './track.js'
 
 const home=.776
 const revolution=Math.PI*2
-export const lensDistance=9.3, lensSlope=.203
+export const lensDistance=11.9, lensSlope=.168
 const tilt=Math.hypot(1,lensSlope)
 const shots={
   whole:{angle:home,point:[0,.83,0],zoom:1.42},
@@ -58,15 +58,16 @@ export class Turntable {
   get expanded(){return !!this.goal.expanded}
   get homeSpan(){
     const a=this.aspect
-    return a<=.94?Math.max(6.7,a*(this.tuning?11.8:10.1)):Math.max(9.82,a*4.93,5.5/(1-this.rail))
+    return a<=.94?Math.max(6.7,a*(this.tuning?11.8:10.1)):Math.max(9.82,a*4.93,6.4/(1-this.rail))
   }
-  get wholeZoom(){return Math.min(shots.whole.zoom,this.homeSpan/6.08)}
+  get wholeZoom(){return Math.min(shots.whole.zoom,this.homeSpan/6.57)}
+  get sideZoom(){return Math.min(shots.side.zoom,this.homeSpan/6.62)}
   focus(key,keepAngle=false){
     const shot=shots[key]
     this.auto=false
     this.shot=key
     const [x,y,z]=shot.point
-    const zoom=key==='whole'?this.wholeZoom:key==='side'?Math.min(shot.zoom,this.homeSpan/6.04):shot.zoom
+    const zoom=key==='whole'?this.wholeZoom:key==='side'?this.sideZoom:shot.zoom
     const angle=keepAngle?this.pose.angle:this.near(shot.angle)
     Object.assign(this.goal,{angle,zoom,x,y,z,px:0,py:0,expanded:1})
   }
@@ -132,6 +133,7 @@ export class Turntable {
     if(this.aspect!==aspect){
       this.aspect=aspect
       if(this.shot==='whole')g.zoom=this.wholeZoom
+      if(this.shot==='side')g.zoom=this.sideZoom
     }
     if(this.auto&&!paused)g.angle+=Math.min(.1,dt)*revolution/23
     if(g.px||g.py)this.frame(g,scale)

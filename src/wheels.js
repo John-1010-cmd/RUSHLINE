@@ -248,8 +248,8 @@ export function wheelBuilder({cylinder,combine,rounded}){
     parent.add(g)
     if(n<0)g.rotation.y=Math.PI
     const k=compounds[spec.id].rim/.289
-    g.scale.set(spec.scale[1]/spec.scale[0],k,k*spec.scale[1]/spec.scale[2])
-    g.position.z=.181*g.scale.z
+    g.scale.set(1,k,k)
+    g.position.z=.181*k
     // Both calipers stay fixed to the steering knuckle while the rotors spin.
     const casting=rounded(g,red,.095,0,0,.04,.205,.079,.017)
     const {position,uv,normal}=casting.geometry.attributes

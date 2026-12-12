@@ -2,6 +2,12 @@ import {cars,colors,setups,tuned} from './garage.js'
 import {viewerControls} from './viewer-controls.js'
 import {stock} from './profile.js'
 const $=id=>document.getElementById(id)
+const designs={
+  gt:['弧顶轿跑','GRAND TOURER','一道长弧，驭风千里。'],
+  rally:['拉力掀背','RALLY HATCH','生得方正，偏爱弯道。'],
+  nova:['楔形超跑','MID-ENGINE','贴地而行，破风而出。'],
+  v8:['宽肩溜背','AMERICAN MUSCLE','长机盖下，雷声将至。'],
+}
 const choices=[
   ['wing','尾翼',['原厂','低翼','双层翼']],
   ['wheel','轮毂',['原厂','金色锻造','银色涡轮']],
@@ -19,6 +25,14 @@ export function workshop(race,scene,profile){
     scene.configure(state)
     $('modelName').textContent=spec.name
     $('viewName').textContent=spec.name
+    const design=$('designProfile')
+    if(design.dataset.model!==spec.id){
+      design.dataset.model=spec.id
+      const [title,category,slogan]=designs[spec.id]
+      $('designTitle').textContent=title
+      $('designCategory').textContent=category
+      $('designSlogan').textContent=slogan
+    }
     $('modelRole').textContent=state.setup?setups[state.setup].name:spec.role
     $('stats').textContent='0'+(race.model+1)+' / 0'+cars.length+'   ·   常规极速 '+Math.round(spec.top*3.6)+' km/h'
     document.querySelectorAll('#colors button').forEach((b,i)=>b.setAttribute('aria-pressed',colors[i][1]===state.color))

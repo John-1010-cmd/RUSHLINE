@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {BufferGeometry,Float32BufferAttribute,Vector3} from 'three'
+import {BufferGeometry,Float32BufferAttribute,Group,MeshBasicMaterial,Vector3} from 'three'
 import {coachwork,contour} from '../src/coachwork.js'
+import {gtCabin} from '../src/gt-cabin.js'
 import {cars} from '../src/garage.js'
 
 // The common diagonal must keep the same vertices whichever third corner
@@ -52,5 +53,56 @@ test('all four bodies have distinct and mirror-symmetric roof, waist and fender 
       return right.toArray().join(',')
     })
     assert.equal(new Set(profiles).size,4)
+  }
+})
+
+test('GT roof and both windscreens share the full edge and a smooth tangent at each join',()=>{
+  const glass=new MeshBasicMaterial(),paint=new MeshBasicMaterial()
+  const cabin=new Group()
+  gtCabin(cabin,{glass,paint},{line(){}})
+  const point=new Vector3()
+  // Follow the panels crossing the centreline in order from nose to tail.
+  const panels=cabin.children.filter(m=>{
+    m.geometry.computeBoundingBox()
+    const {min,max}=m.geometry.boundingBox
+    return min.x<0&&max.x>0
+  }).sort((a,b)=>a.geometry.boundingBox.min.z-b.geometry.boundingBox.min.z)
+  assert.equal(panels.length,3)
+  assert.ok(panels[0].material===glass&&panels[1].material===paint&&panels[2].material===glass)
+  const edge=(mesh,end)=>{
+    const {position,normal}=mesh.geometry.attributes
+    const result=[]
+    for(let i=0;i<position.count;i++){
+      if(position.getZ(i)!==mesh.geometry.boundingBox[end].z)continue
+      result.push({p:point.fromBufferAttribute(position,i).clone(),n:point.fromBufferAttribute(normal,i).clone()})
+    }
+    return result
+  }
+  for(let i=1;i<panels.length;i++){
+    const before=edge(panels[i-1],'max'),after=edge(panels[i],'min')
+    assert.ok(before.length>=5)
+    assert.equal(before.length,after.length)
+    before.forEach(({p,n},j)=>{
+      assert.ok(p.distanceTo(after[j].p)<1e-6)
+      assert.ok(n.angleTo(after[j].n)<.07)
+    })
+  }
+})
+
+test('longer chassis match handling wheelbases and maintain clearance at both wheel arches',()=>{
+  for(const spec of cars){
+    const {form}=coachwork(spec.id,spec.scale)
+    const [sx,,sz]=spec.scale
+    const front=form(.894,.396,-1.397,new Vector3())
+    const rear=form(.931,.396,1.376,new Vector3())
+    assert.ok(Math.abs((rear.z-front.z)*sz-spec.wheelbase)<1e-6)
+    for(const centre of [-1.397,1.376]){
+      for(const sign of [-1,1]){
+        const rim=form(1.035,.392,centre+sign*.45,new Vector3())
+        const clearance=Math.abs((rim.z-centre)*sz)-spec.radius
+        assert.ok(clearance>.015&&clearance<.1,spec.id+' '+clearance)
+        assert.ok(rim.x*sx>spec.halfWidth*.94)
+      }
+    }
   }
 })

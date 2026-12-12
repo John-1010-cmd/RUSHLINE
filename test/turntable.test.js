@@ -79,7 +79,7 @@ test('model-specific lamp, rim and tail targets remain central at all aspect rat
 })
 
 test('side preset centers the complete profile for both phone and desktop screens',()=>{
-  for(const aspect of [1.5,1.78,2.18,2.33])for(const car of cars){
+  for(const aspect of [1.33,1.5,1.78,2.18,2.33])for(const car of cars){
     const view=new Turntable()
     frame(view,aspect,car)
     view.focus('side')
@@ -88,6 +88,20 @@ test('side preset centers the complete profile for both phone and desktop screen
     for(const z of [-2.39,2.44])for(const y of [.19,1.05]){
       const edge=screen(.98,y,z)
       assert.ok(Math.abs(edge.x)<1&&Math.abs(edge.y)<1,car.id+' '+aspect)
+    }
+  }
+})
+
+test('changing from a wide screen to a tablet retains the full side view',()=>{
+  for(const car of cars){
+    const v=new Turntable()
+    frame(v,2.4,car)
+    v.focus('side')
+    for(const aspect of [2.4,1.33,1.75,2.4]){
+      const screen=project(v,aspect,car)
+      for(const x of [-1,1])for(const z of [-2.39,2.44]){
+        assert.ok(Math.abs(screen(x,.85,z).x)<1,car.id+' '+aspect)
+      }
     }
   }
 })

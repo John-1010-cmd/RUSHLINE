@@ -47,7 +47,7 @@ Rotate your phone to enter the [showroom](docs/mobile-showroom.jpg). Drag to rot
 
 [![Side profiles of all four models in pearl white under the night showroom lights](docs/lineup.jpg)](docs/lineup.jpg)
 
-Shown in the same paint, the GT has a long sculpted door and the short-wheelbase R2 has four doors and chunky gravel tires. The X sweeps up into a side intake. Round chrome mirrors, deep-dish five-spoke wheels and redline tires distinguish the V8.
+All four cars wear pearl white here so you can compare their silhouettes. The [GT](docs/gt-profile.jpg) carries one continuous arc from windshield to rear window. The [R2](docs/r2-profile.jpg) keeps a flat roof and upright hatch. The X has a low wedge profile with sculpted side intakes. The V8 pairs a long hood with a broad-shouldered fastback. Each car gets its own tagline in the showroom.
 
 - **Inspect the cars.** Cycle through the GT, R2, X and V8 with **Q / E**. Drag to rotate, press **V** for close-ups and scroll to zoom up to 5×. Press **5** for a fixed side view, then switch cars to compare profiles.
 - **Tune for the circuit.** Press **T** to swap wheels, wings and liveries. Select **纯色** to hide numbers and graphics. Try the mountain setup for more grip and stronger brakes, or the race setup for speed on the bridge. Each car keeps its own configuration.

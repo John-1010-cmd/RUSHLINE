@@ -21,7 +21,7 @@ function studioLight(){
     const sky=.10+.57*Math.exp(-Math.pow((v-.56)*5,2))+.24*v
     const floor=.023+.18*Math.pow(1-v*2,2)
     let r=v>=.522?sky*.64:floor,g=v>=.522?sky*.84:floor*1.09,b=v>=.522?sky:floor*1.23
-    if(v>.46&&v<.53+.018*Math.sin(u*75)+.009*Math.sin(u*144)){
+    if(v>.46&&v<.526+.012*Math.sin(u*Math.PI*6)){
       r*=.25;g*=.27;b*=.28
     }
     for(const [cx,cy,w,h,l,red,green,blue] of boxes){
@@ -146,7 +146,7 @@ function polishedFloor(renderer,scene,lens,platform,top){
   }
 }
 
-// Only the coast is defocused. All car details, including glass and decals,
+// Only the course backdrop is defocused. All car details, including glass and decals,
 // are drawn afterwards at native resolution, so no depth halo leaks onto them.
 function background(scene,target){
   const material=new T.ShaderMaterial({

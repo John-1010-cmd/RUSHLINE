@@ -6,39 +6,47 @@ import {surface} from './geometry.js'
 // Wheel centres, the steering knuckles and tyre contact patches are fixed.
 const shapes={
   // front sweep, tail sweep, waist depth, canopy taper, roof drop, rear haunch
-  gt:    [.245,.176,.080,.070,.108,.049],
-  rally: [.153,.104,.044,.043,.066,.028],
-  nova:  [.300,.203,.105,.092,.082,.074],
-  v8:    [.183,.135,.064,.060,.092,.060],
+  gt:    [.220,.156,.060,.043,.080,.032],
+  rally: [.074,.036,.007,.010,.050,.008],
+  nova:  [.294,.192,.090,.068,.079,.054],
+  v8:    [.161,.112,.031,.025,.061,.041],
 }
 const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
-export function coachwork(id){
+export function coachwork(id,scale=[1,1,1]){
   const [nose,tail,waist,taper,drop,hip]=shapes[id]
-  const upsweep={gt:.085,nova:.155,rally:.034,v8:.023}[id]
+  const upsweep={gt:.069,nova:.139,rally:.009,v8:.024}[id]
+  const compact=id==='rally',classic=id==='v8'
+  const archCorrection=scale[1]/scale[2]-1
   function form(x,y,z,out){
-    const a=Math.abs(x),u=Math.abs(z)
-    const cabin=ease((1.78-u)/.76)
-    const upper=ease((y-.83)/.58)*cabin,flank=ease((a-.34)/.6)
-    const mid=ease((1.14-u)/.97)
-    const arch=ease(1-Math.abs(u-1.42)/.72)
-    const waistY=(y-.51-.078*z)/.328
-    const hollow=waist*.73*mid*Math.max(0,1-waistY*waistY)**2
-    const noseWeight=ease((-z-1.80)/.56)
-    const tailWeight=ease((z-1.82)/.55)
+    const a=Math.abs(x)
+    // Taper the whole cabin linearly. Changing the rake half way up a
+    // window produces a second horizon in the reflection.
+    const upper=Math.max(0,y-.745)*ease((y-.745)/.14)
+    const side=ease((a-.48)/.52)
+    const mid=1/(1+(z/.786)**4)
+    const waistY=(y-.50-.052*z)/.36
+    const hollow=waist*.72*mid*Math.max(0,1-waistY*waistY)**2
+    const noseWeight=ease((-z-1.865)/.54)
+    const tailWeight=ease((z-1.90)/.48)
     const overhang=noseWeight+tailWeight
-    const sweep=(nose*noseWeight-tail*tailWeight)*(1-ease((y-1.025)/.22))
-    const edge=a*a*(.64+.36*a*a)
-    const brow=noseWeight*ease((y-.42)/.16)*ease((a-.26)/.7)
-    const crown=upper*(.023-.044*(z-.14)**2-.028*x*x)
-    const fender=arch*flank*ease((y-.66)/.26)*ease((1.24-y)/.22)
-    const pinch=(.075*(y-.63)**2+.024)*overhang
-    const shoulder=mid*(.026*ease((y-.55)/.34)-.032)*ease((1.06-y)/.17)
-    out.x=x*(1-taper*upper-pinch+shoulder-hollow)+Math.sign(x)*fender*(z>0?hip:.028)
-    out.y=y-drop*upper+crown+brow*upsweep+fender*(z>0?hip:.031)
-      +overhang*(.038-.094*edge)*ease((y-.18)/.65)
-      -.033*mid*flank*ease((y-.65)/.22)+.014*mid*ease((.48-y)/.28)
-    out.z=z+sweep*edge+brow*upsweep*.36+(.11*noseWeight-.086*tailWeight)*(y-.52)**2
-      +upper*(.042-.085*z)+.042*ease((-z-.27)/.62)*x*x
+    const sweep=(nose*noseWeight-tail*tailWeight)*(1-ease((y-1.025)/.25))
+    const edge=a*a*(.69+.31*a*a)
+    const brow=noseWeight*ease((y-.42)/.22)*ease((a-.26)/.7)
+    // The outer wings swell independently of the glazing. Only the lower
+    // panel follows the wheel cut-out when the wheelbase changes.
+    const dz=z-(z>0?1.376:-1.397)
+    const swell=offset=>1/(1+(offset/(classic?.67:.534))**4)
+    const fender=(swell(z-1.376)+.48*swell(z+1.397))*ease((a-.901)/.168)*ease((y-.42)/.48)
+    const pinch=((y-.63)**2*.046+.018)*overhang
+    const muscle=fender*hip
+    const low=ease((.94-y)/.285)
+    const relief=archCorrection*dz*ease((.815-Math.abs(dz))/.35)*low*side
+    out.x=x*(1-taper*upper-pinch-hollow)+Math.sign(x)*muscle
+    out.y=y-drop*upper*1.26+brow*upsweep+muscle*.57
+      +overhang*(.031-.075*edge)*ease((y-.18)/.65)
+      -(compact?.002:classic?.009:.017)*mid*side*ease((y-.63)/.26)
+    out.z=z+sweep*edge+brow*upsweep*.36+(.077*noseWeight-.059*tailWeight)*(y-.52)**2
+      +upper*(compact?.008:.042)+.022*ease((-z-1.85)/.40)*x*x+relief
     return out
   }
   const p=new T.Vector3(),u=new T.Vector3(),v=new T.Vector3(),n=new T.Vector3()
@@ -107,19 +115,35 @@ const doorProfiles={
   nova:[[[-.906,.863],[-.864,.656],[-.733,.351],[-.604,.249],[-.18,.272],[.157,.36],[.368,.556],[.352,.784],[.448,.923]]],
   v8:[[[-.69,.901],[-.753,.483],[-.689,.283],[-.444,.256],[.49,.256],[.656,.334],[.681,.677],[.637,.945]]],
 }
-export function doors(g,s,id,m,{line,rounded,cylinder,section}){
+export function doors(g,s,id,m,{line,rounded,cylinder,section,panelRow}){
   const {paint,trim,black,chrome,lights}=m
   const classic=id==='v8',race=id==='rally',supercar=id==='nova'
   const panel=(z,y,lift=0)=>{
-    const [,w,,peak]=section(z)
-    const low=Math.abs(z-1.376)<.45?.392+Math.sqrt(.45**2-(z-1.376)**2):.177
-    const f=(peak-.061-y)/(peak-.061-low)
-    const ratio=f<0?1-Math.min(.045,-f*.46):f<.37?1-.002*f:f<.76?.999-.013*(f-.37)/.39:.986-.022*(f-.76)/.24
-    return [s*(w*ratio+lift),y,z]
+    // Intersect the actual shoulder and flank instead of guessing the
+    // panel taper. A seam now follows even the tight roll under the sill.
+    const row=panelRow(section(z))
+    let i=row.length-2
+    const peak=(row.length-1)/2+4
+    while(i>peak+1&&row[i-1][1]<y)i--
+    const [x0,y0]=row[i-1],[x1,y1]=row[i]
+    const t=Math.max(0,Math.min(1,(y-y0)/(y1-y0)))
+    return [s*(x0+t*(x1-x0)+lift),Math.min(y,row[peak][1]),z]
   }
   for(const path of doorProfiles[id]){
     const curve=new T.CatmullRomCurve3(path.map(([z,y])=>new T.Vector3(z,y,0)))
-    const gap=curve.getPoints(36).map(({x:z,y})=>panel(z,y,.002))
+    const gap=curve.getPoints(52).map(({x:z,y})=>panel(z,y,.0025))
+    if(race){
+      // Turn the cut line over the shoulder to meet the window seal.
+      for(const [end,index] of [[path[0],0],[path.at(-1),-1]]){
+        const [z,y]=end
+        if(y<.8)continue
+        const [,w,,h]=section(z),edge=gap.at(index)
+        const lip=[s*w*.965,h-.016,z],rim=[s*w*.893,h+.001,z]
+        if(edge[1]>lip[1])gap[index===0?0:gap.length-1]=lip
+        if(index===0)gap.unshift(rim)
+        else gap.push(rim)
+      }
+    }
     line(g,black,gap,race?.006:.0046)
   }
   for(const [z,y] of race?[[.054,.82],[.827,.879]]:supercar?[[.232,.848]]:classic?[[.454,.806]]:[[.447,.809]]){

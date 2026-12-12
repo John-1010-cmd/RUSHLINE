@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {roofBands} from './bodywork.js'
+import {gtBands} from './gt-cabin.js'
 import { box,mesh,surface,unlit,canvasTexture } from './geometry.js'
 
 // All attachments live in the unscaled chassis coordinate system.
@@ -38,7 +40,6 @@ export function details(g,spec,m,helpers){
     rounded(g,accent,s*1.033,.82,-1.786,.009,.023,.105,.009)
     if(rally){
       for(const x of [.428,.525,.622])box(g,black,s*x,.283,2.305,.017,.192,.065).rotation.z=-.18*s
-      line(g,trim,[[s*.18,1.265,1.968],[s*.47,1.248,1.99],[s*.724,1.238,2.008]],.007)
       rounded(g,lights.ruby,s*.861,.182,2.306,.18,.045,.021)
     }else if(nova){
       for(let i=0;i<3;i++)box(g,trim,s*(.705+i*.076),.512,2.345,.012,.06,.039)
@@ -129,19 +130,17 @@ export function graphics(body,spec,section,tex,combine){
       for(const s of [-1,1]){
         const band=(z,y)=>[[s*.055,y,z],[s*.368,y,z]]
         surface(g,stripe,[-2.204,-2.112,-2.006,-1.88,-1.78,-1.64].map(z=>band(z,section(z)[2]+.006)))
-        surface(g,stripe,[band(-.154,1.49),band(.003,1.499),band(.632,1.487),band(.795,1.45)])
+        surface(g,stripe,roofBands(spec.id,s*.055,s*.368))
         surface(g,stripe,[band(1.64,1.029),band(1.77,1.039),band(1.88,1.043),band(2.102,1.056)])
       }
     }
     if(i){
       const racing=unlit(i===1?0xfff8e8:0x101b2b,{side:T.DoubleSide})
       const edge=unlit(i===1?0x152536:0x42e0f5,{side:T.DoubleSide})
-      const finish=spec.id==='rally'?1.67:spec.id==='nova'?.54:spec.id==='v8'?.8:.65
-      const roof=spec.id==='rally'?1.713:spec.id==='nova'?1.332:spec.id==='v8'?1.513:1.486
       for(const [a,b,mat] of [[-.42,-.148,racing],[-.11,-.052,edge]]){
         const stripe=(z,y)=>[[a,y,z],[b,y,z]]
         surface(g,mat,[-2.21,-2.11,-1.88,-1.49,-1.22,-1.08].map(z=>stripe(z,section(z)[2]+.016)))
-        surface(g,mat,[stripe(-.15,roof-.033),stripe(.097,roof),stripe(finish*.73,roof-.004),stripe(finish,roof-.031)])
+        surface(g,mat,spec.id==='gt'?gtBands(a,b):roofBands(spec.id,a,b))
         const z=spec.id==='rally'?2.087:1.622
         if(z<2)surface(g,mat,[stripe(z,1.042),stripe(1.872,1.055),stripe(2.115,1.066)])
       }

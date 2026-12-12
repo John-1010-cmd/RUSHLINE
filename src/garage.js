@@ -1,13 +1,13 @@
 // Dimensions are in metres, speed is in m/s. Root scale and wheelbase share the same spec.
 export const cars = [
   { id:'gt', name:'逐风 GT', number:'07', role:'均衡', color:0xff3611,
-    scale:[1,1,1], top:66, accel:12, steer:1, grip:1, brake:26, mass:1, boost:1, pitch:1 },
+    scale:[1,.978,1.095], top:66, accel:12, steer:1, grip:1, brake:26, mass:1, boost:1, pitch:1 },
   { id:'rally', name:'飞隼 R2', number:'23', role:'灵巧', color:0x0874fd,
-    scale:[.946,.97,.872], top:63, accel:14.3, steer:1.1, grip:1.22, brake:30, mass:.9, boost:.96, pitch:1.16 },
+    scale:[.946,.954,.966], top:63, accel:14.3, steer:1.1, grip:1.22, brake:30, mass:.9, boost:.96, pitch:1.16 },
   { id:'nova', name:'极光 X', number:'91', role:'极速', color:0xffbd00,
-    scale:[1.036,.957,1.027], top:72, accel:10.9, steer:.94, grip:.94, brake:25, mass:.96, boost:1.06, pitch:1.28 },
+    scale:[1.036,.932,1.126], top:72, accel:10.9, steer:.94, grip:.94, brake:25, mass:.96, boost:1.06, pitch:1.28 },
   { id:'v8', name:'雷鸣 V8', number:'68', role:'力量', color:0x242c38,
-    scale:[1.02,1.01,1.067], top:68, accel:13.5, steer:.91, grip:.88, brake:24, mass:1.29, boost:1.18, pitch:.72 },
+    scale:[1.02,.987,1.157], top:68, accel:13.5, steer:.91, grip:.88, brake:24, mass:1.29, boost:1.18, pitch:.72 },
 ].map(spec=>({
   ...spec, wheelbase:2.773*spec.scale[2], halfLength:2.25*spec.scale[2],
   halfWidth:1.043*spec.scale[0], radius:.398*spec.scale[1],

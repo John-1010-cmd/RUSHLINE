@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {box,canvasTexture,mesh,surface,unlit} from './geometry.js'
+import {box,canvasTexture,mesh,surface,unlit,matte} from './geometry.js'
 
 const metal=(color,metalness=.55,roughness=.25,options={})=>
   new T.MeshStandardMaterial({color,metalness,roughness,...options})
@@ -208,6 +208,17 @@ export function cockpit(g,spec,m,{rounded,line}){
   rounded(g,f.fabric,0,.976,dash,1.53,.106,.283,.045)
   rounded(g,black,-.416,1.017,dash,.36,.111,.214,.055)
   for(let i=-2;i<=2;i++)box(g,black,.055*i,1.03,dash,.018,.003,.085)
+  // The rear shelf keeps the painted deck below the cabin sight line.
+  // A hatch has a longer luggage cover than the two-seat coupe.
+  const rear=nova?1.41:rally?1.97:1.54
+  const cloth=matte(0x0b1017,{side:T.DoubleSide})
+  const shelf=[[.46,.989,.81],[.72,1.016,.84],[rear-.18,1.054,.812],[rear,1.055,.76]]
+  surface(g,cloth,shelf.map(([z,y,w])=>[-1,-.86,0,.86,1].map(t=>[w*t,y-.012*t*t,z])),true)
+  rounded(g,cloth,0,1.012,.693,1.608,.112,.15,.032)
+  if(rally){
+    rounded(g,cloth,0,1.07,1.21,1.55,.186,.136,.041)
+    for(const s of [-1,1])rounded(g,cloth,.478*s,1.186,1.209,.297,.127,.09,.04)
+  }
   const upholstery=classic?metal(0x854a31,.035,.55):f.fabric
   const webbing=rally?metal(0xffbd37,.05,.61):nova?metal(0x53aab5,.07,.47):classic?black:f.belt
   const shape=classic?
@@ -250,6 +261,6 @@ export function cockpit(g,spec,m,{rounded,line}){
   box(g,classic?upholstery:webbing,-.416,wheelY+radius*.952,dash+.172-radius*.305,.019,.033,.033).rotation.x=-.31
   rounded(g,trim,-.416,1.043,dash+.182,.203,.034,.034,.014)
   rounded(g,black,0,top-.034,-.242,.279,.066,.054,.018)
-  const mount={gt:[1.43,-.225],v8:[1.483,-.157],rally:[1.646,-.34],nova:[1.285,-.246]}
+  const mount={gt:[1.392,-.169],v8:[1.443,-.144],rally:[1.623,-.314],nova:[1.271,-.238]}
   line(g,black,[[0,top-.02,-.242],[0,...mount[spec.id]]],.009)
 }
