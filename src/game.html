@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#102539">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="RUSHLINE">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>RUSHLINE</title>
+  <meta name="application-name" content="RUSHLINE">
+  <meta name="description" content="RUSHLINE 是一款可离线游玩的 3D 街机赛车游戏。在蔚蓝海岸挑战五名 AI 车手，漂移积攒氮气，追赶自己的最快圈。">
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <style>/* STYLE */</style>
+</head>
+<body data-mode="menu">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="settings" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h4m4 0h10"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="9" cy="18" r="2"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.9 2.3c-1 .8-1.9 1-1.9 2.7m0 3v.1"/></symbol>
+    <symbol id="wrench" viewBox="0 0 24 24"><path d="M14.5 12.8 6 21.3a2.35 2.35 0 0 1-3.3-3.35l8.45-8.43a6 6 0 0 1 7.2-7.03l-3.91 4 3.1 3.1 3.98-3.91a5.98 5.98 0 0 1-7 7.12Z"/></symbol>
+    <symbol id="cup" viewBox="0 0 24 24"><path d="M6 3h12v5c0 5-3 8-6 8s-6-3-6-8zM6 5H2v2c0 3 2 5 5 5m11-7h4v2c0 3-2 5-5 5m-6 4v5m-4 0h10"/></symbol>
+    <symbol id="musicOn" viewBox="0 0 24 24"><path d="M9 17V5l12-2v12M9 9l12-2"/><g fill="currentColor"><ellipse cx="6" cy="18" rx="3" ry="2.5"/><ellipse cx="18" cy="16" rx="3" ry="2.5"/></g></symbol>
+    <symbol id="musicOff" viewBox="0 0 24 24"><path d="M9 17v-5m0-6V5l12-2v10M13 8l8-1M3 2l19 20"/><ellipse fill="currentColor" cx="6" cy="18" rx="3" ry="2.5"/><path d="M15 15a3 2.5 0 0 0 4 3"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM15 8a5 5 0 0 1 0 8M18 5a9 9 0 0 1 0 14"/></symbol>
+    <symbol id="silent" viewBox="0 0 24 24"><path d="M11 4 5 9H2v6h3l6 5zM16 9l6 6m-6 0 6-6"/></symbol>
+    <symbol id="enlarge" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="shrink" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5m0 6h-5v5M4 15h5v5"/></symbol>
+    <symbol id="keyboard" viewBox="0 0 24 24"><rect x="1.6" y="5.5" width="20.8" height="13" rx="2.4"/><path d="M5.5 9h.05m3.1 0h.05m3.2 0h.1m3.2 0h.05m3.2 0h.05M5.5 12.1h.05m3.1 0h.05m3.2 0h.1m3.2 0h.05m3.2 0h.05M8.5 15.3h7"/></symbol>
+    <symbol id="road" viewBox="0 0 24 24"><path d="m8 4-5 16M16 4l5 16M12 4v2m0 4v3m0 4v3"/></symbol>
+    <symbol id="flag" viewBox="0 0 24 24"><path d="M4 21V4m0 0c5-4 11 4 17 0v11c-6 4-12-4-17 0"/><path fill="currentColor" stroke="none" d="M4 4h5v5H4zm5 5h6v6H9zm6-3h5v5h-5z"/></symbol>
+    <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.6"/><path d="M2 20v-1.5A5.5 5.5 0 0 1 7.5 13h3a5.5 5.5 0 0 1 5.5 5.5V20M16 5a3.4 3.4 0 0 1 0 6.2m2 2.8c2.5.7 4 2.45 4 5.3"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+    <symbol id="xmark" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="next" viewBox="0 0 32 24"><path stroke="none" fill="currentColor" d="M2 2h6.5l8 10-8 10H2l8-10zM14 2h6.5l8 10-8 10H14l8-10z"/></symbol>
+    <symbol id="bolt" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 1h7l-6 9h7L6 24l3-11H4z"/></symbol>
+    <symbol id="pedal" viewBox="0 0 32 32">
+      <path d="M18 2h6l-6 11h-6z" fill="currentColor" stroke="none"/>
+      <path d="M6 12.5Q16 10 26 12.5l2.3 12Q28.7 28 25 28H7q-3.7 0-3.3-3.5z" stroke-width="2.4"/>
+      <path d="m10 16.5-1 7.2m7-7.7v7.7m6-7.2 1 7.2" stroke-width="2.6"/>
+    </symbol>
+    <symbol id="refill" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/></symbol>
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M1 12h5l3.5-9 5 18 3.5-9h5" stroke-width="2.6"/></symbol>
+    <symbol id="wave" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M8 7a6.4 6.4 0 0 0 0 10M16 7a6.4 6.4 0 0 1 0 10M5.5 4a10.3 10.3 0 0 0 0 16M18.5 4a10.3 10.3 0 0 1 0 16"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="m12 2 8 3v5q0 8-8 12-8-4-8-12V5z"/><path d="m8.6 11.6 2.2 2.3 4.7-5"/></symbol>
+    <symbol id="tire" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><circle cx="12" cy="12" r="5.3"/><path d="M12 2.8V6m0 12v3.2M3 12h3m12 0h3M5.6 5.6 8 8m8 8 2.4 2.4M5.6 18.4 8 16m8-8 2.4-2.4"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path stroke-width="2.6" d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="orbit" viewBox="0 0 24 24"><path d="M16 6.3C19.9 7.2 22 9 22 11c0 3-4.4 5.5-10 5.5S2 14 2 11c0-2.3 2.6-4.2 6.2-4.9M8 13l3.7 3.5L8 20"/><path d="m10 3 5 3-5 3z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="loupe" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5M7 10.5h7M10.5 7v7"/></symbol>
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+    <symbol id="steady" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M8 20H4v-4m12 4h4v-4M2 12h5m10 0h5"/><circle cx="12" cy="12" r="2.8"/></symbol>
+    <symbol id="dynamic" viewBox="0 0 24 24"><path d="m3 9 7-4 5 6 6-4M3 17l7-4 5 6 6-4"/></symbol>
+  </svg>
+  <canvas id="world" aria-label="RUSHLINE 蔚蓝海岸赛道"></canvas>
+  <div id="shade"></div>
+  <div id="splash" role="status"><b>RUSHLINE</b><span>正在准备赛道…</span></div>
+  <main id="menu" hidden>
+    <h1 id="brand">
+      <img src="./mark.svg" alt="">RUSHLINE
+    </h1>
+    <section class="intro">
+      <div class="eyebrow"><i></i>AZURE COAST</div>
+      <h2 class="track-name">蔚蓝海岸</h2>
+      <div class="details">
+        <span><svg><use href="#road"/></svg><strong id="length"></strong></span>
+        <span><svg><use href="#flag"/></svg><b id="laps"></b>圈</span>
+        <span><svg><use href="#users"/></svg><b>6</b>人竞速</span>
+      </div>
+      <div id="garage" role="group" aria-label="选择赛车">
+        <button id="prevCar" title="上一辆 (Q)" aria-label="上一辆"><svg><use href="#arrow"/></svg></button>
+        <div id="selection" aria-live="polite">
+          <div><b id="modelName"></b><span id="modelRole"></span></div>
+          <div id="stats"></div>
+        </div>
+        <button id="nextCar" title="下一辆 (E)" aria-label="下一辆"><svg><use href="#arrow"/></svg></button>
+      </div>
+      <button class="primary" id="start"><span>开始比赛</span><svg viewBox="0 0 32 24"><use href="#next"/></svg></button>
+      <div id="menuTools">
+        <button id="customize" title="改装车库 (T)"><svg><use href="#wrench"/></svg>改装车库</button>
+        <button id="records"><svg><use href="#cup"/></svg>个人纪录</button>
+      </div>
+    </section>
+    <section id="workshop" aria-label="改装车库" hidden>
+      <div id="bench">
+        <div class="eyebrow"><i></i>RACE WORKSHOP</div>
+        <h2 id="shopCar"></h2>
+        <div id="metrics"></div>
+        <div id="parts"></div>
+        <p id="setupTip"></p>
+        <div id="shopActions">
+          <button id="applyMods" class="primary"><span>保存改装</span><svg viewBox="0 0 32 24"><use href="#next"/></svg></button>
+          <button id="factory">恢复原厂</button>
+          <button id="cancelMods">取消</button>
+        </div>
+      </div>
+    </section>
+    <header id="detailHeader">
+      <button id="leaveView" title="返回选车 (Esc)"><svg><use href="#xmark"/></svg>返回选车</button>
+      <div>
+        <button id="viewPrev" aria-label="上一款赛车 (Q)"><svg><use href="#arrow"/></svg></button>
+        <strong id="viewName"></strong>
+        <button id="viewNext" aria-label="下一款赛车 (E)"><svg><use href="#arrow"/></svg></button>
+      </div>
+    </header>
+    <div id="shotList" role="group" aria-label="特写视角">
+      <button data-shot="whole" title="整车 (1)">整车</button>
+      <button data-shot="front" title="前灯 (2)">前灯</button>
+      <button data-shot="rim" title="轮毂 (3)">轮毂</button>
+      <button data-shot="rear" title="车尾 (4)">车尾</button>
+    </div>
+    <div id="viewerTools" role="group" aria-label="赛车展示" title="拖动旋转 · 滚轮缩放 · 右键拖动平移">
+      <button id="spin" title="自动旋转或暂停 (O)" aria-pressed="false"><svg><use href="#orbit"/></svg><span>自动旋转</span></button>
+      <i></i>
+      <button id="zoomOut" title="缩小 (−)" aria-label="缩小"><svg><use href="#minus"/></svg></button>
+      <button id="zoomLevel" title="复位 (0)">1.0×</button>
+      <button id="zoomIn" title="放大 (+)" aria-label="放大"><svg><use href="#plus"/></svg></button>
+      <i></i>
+      <button id="preview" title="查看细节 (V)"><svg><use href="#loupe"/></svg>细节</button>
+      <button id="resetView" title="复位 (0)" aria-label="复位"><svg><use href="#reset"/></svg></button>
+    </div>
+    <div id="keys">
+      <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 驾驶</span>
+      <span><kbd>Space</kbd> 漂移</span>
+      <span><kbd>Shift</kbd> 氮气加速</span>
+      <span><kbd>F</kbd> 道具</span>
+      <span><kbd>Esc</kbd> 暂停</span>
+    </div>
+    <div id="colors" role="group" aria-label="车身颜色"><span>车身颜色</span></div>
+  </main>
+  <section id="hud" hidden>
+    <div class="raceSummary">
+      <div class="score">
+        <div><span>排名</span><strong id="place">6</strong><em>/ 6</em></div>
+        <div><span>圈数</span><strong id="lap">1</strong><em id="totalLap">/ 2</em></div>
+      </div>
+      <div id="styleScore"><span>技巧分</span><strong id="points">0</strong><div id="chain"></div></div>
+    </div>
+    <div id="timing"><div id="timer">00:00.000</div><div id="lapTime"></div><div id="gap" hidden></div></div>
+    <canvas id="map" width="540" height="420" aria-label="赛道地图"></canvas>
+    <div id="dash">
+      <div id="gear">1</div><strong id="speed">0</strong><span>KM/H</span>
+      <div class="nitro"><svg><use href="#bolt"/></svg><div class="charge"><div id="fuel"></div></div></div>
+    </div>
+    <div id="countdown" aria-live="polite"></div>
+    <div id="buffs">
+      <span id="armor" hidden><svg><use href="#shield"/></svg>护盾</span>
+      <span id="traction" hidden><svg><use href="#tire"/></svg><b id="gripLeft"></b></span>
+    </div>
+    <button id="useItem" hidden aria-keyshortcuts="F">
+      <svg><use/></svg>
+      <span><b id="itemName"></b><small id="targetInfo"></small></span>
+      <kbd>F</kbd>
+    </button>
+    <div id="approach" hidden><div id="choices"></div><span id="meters"></span></div>
+    <div id="impact" hidden></div>
+    <div id="notice"></div>
+    <div id="streaks"></div>
+    <div id="touch" aria-label="驾驶控制">
+      <div id="gasZone" data-drive="gas" aria-label="按住右侧空白处加速"></div>
+      <div id="steerPad" role="group" aria-label="滑动转向">
+        <button data-drive="left" aria-label="左转"><svg><use href="#arrow"/></svg></button>
+        <button data-drive="right" aria-label="右转"><svg><use href="#arrow"/></svg></button>
+      </div>
+      <div id="pedals" role="group" aria-label="踏板">
+        <button data-drive="brake" aria-label="刹车，配合转向漂移"><svg><use href="#pedal"/></svg>刹车</button>
+        <button data-drive="boost" aria-label="氮气加速"><svg><use href="#bolt"/></svg>氮气</button>
+      </div>
+    </div>
+  </section>
+  <nav id="actions" hidden aria-label="游戏设置">
+    <button id="mobilePrefs" aria-label="驾驶设置"><svg><use href="#settings"/></svg><span>自动油门</span></button>
+    <button id="help" title="操作说明" aria-label="操作说明"><svg><use href="#keyboard"/></svg></button>
+    <button id="motion" title="稳定镜头 · 点击切换为动态镜头" aria-label="稳定镜头" aria-pressed="true"><svg><use href="#steady"/></svg></button>
+    <button id="music" title="背景音乐 · TIDELINE (M)" aria-label="背景音乐" aria-keyshortcuts="M" aria-pressed="true"><svg><use href="#musicOn"/></svg></button>
+    <button id="audio" title="关闭声音" aria-label="关闭声音"><svg><use href="#sound"/></svg></button>
+    <button id="full" title="全屏" aria-label="全屏"><svg><use href="#enlarge"/></svg><span>全屏</span></button>
+    <button id="pauseGame" title="暂停" aria-label="暂停" hidden><svg><use href="#pause"/></svg></button>
+  </nav>
+  <div id="modeToast" hidden></div>
+  <dialog id="panel">
+    <div class="panelTitle"><i></i><span id="topic"></span></div>
+    <h2 id="heading"></h2>
+    <div id="content"></div>
+    <section id="driveSettings" hidden aria-label="驾驶设置">
+      <div role="group" aria-label="油门" data-pref="throttle"><b>油门</b><button value="auto">自动</button><button value="manual">手动</button></div>
+      <div role="group" aria-label="画质" data-pref="quality"><b>画质</b><button value="low">流畅</button><button value="balanced">均衡</button><button value="high">精细</button></div>
+      <div role="group" aria-label="镜头" data-pref="camera"><b>镜头</b><button value="steady">稳定</button><button value="dynamic">动态</button></div>
+    </section>
+    <section id="audioMix" hidden aria-label="声音设置">
+      <label for="volume"><b>总音量</b><input type="range" min="0" max="100" step="5" id="volume"><output for="volume" id="volumeText"></output></label>
+      <label for="musicVolume"><b>音乐</b><input type="range" min="0" max="100" step="5" id="musicVolume"><output for="musicVolume" id="musicText"></output></label>
+    </section>
+    <div id="panelButtons"></div>
+    <button id="close" aria-label="关闭"><svg><use href="#xmark"/></svg></button>
+  </dialog>
+  <dialog id="landscape" aria-labelledby="rotateTitle" aria-describedby="rotateHint">
+    <div class="lockBrand"><img src="./mark.svg" alt="">RUSHLINE</div>
+    <div class="rotateMessage">
+      <svg viewBox="0 0 128 128" aria-hidden="true">
+        <g fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+          <g transform="rotate(-28 64 64)"><rect x="23" y="41" width="82" height="46" rx="9"/><path d="M95 59v10"/></g>
+          <path stroke="#ff612d" d="M14 58A51 51 0 0 1 70 13m-9-10 10 10-12 8m55 49a51 51 0 0 1-56 45m9 10-10-10 12-8"/>
+        </g>
+      </svg>
+      <h2 id="rotateTitle">请横屏游玩</h2>
+      <p id="rotateHint">旋转设备或加宽窗口，进入赛道</p>
+    </div>
+    <p class="rotateFoot">若画面没有转动，请关闭竖屏锁定</p>
+  </dialog>
+  <script>/* GAME */</script>
+</body>
+<!-- LICENSES -->
+</html>

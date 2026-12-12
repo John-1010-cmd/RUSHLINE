@@ -1,0 +1,83 @@
+<h1 align="center"><img src="src/mark.svg" width="38" alt=""> RUSHLINE</h1>
+
+<p align="center">
+  <strong>Find your line. Own the race.</strong><br>
+  A single-player 3D arcade racer built with Three.js. The entire game runs offline from one HTML file.
+</p>
+
+<p align="center">
+  <a href="https://john-1010-cmd.github.io/RUSHLINE/"><strong>Play online</strong></a> ·
+  <a href="index.html">Offline game file</a> ·
+  <a href="#first-race">First race</a> ·
+  <a href="#under-the-hood">Under the hood</a> ·
+  <a href="#development">Development</a> ·
+  <a href="README.md">简体中文</a>
+</p>
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/rushline.jpg">
+  <img src="docs/rushline.webp" alt="In-game footage of the red GT drifting through the field from sixth to first on Azure Coast." width="100%">
+</picture>
+
+## First race
+
+Download the raw [`index.html`](index.html) file and open it locally in Chrome or Edge with WebGL 2 enabled. That single file includes the cars, track, fonts and audio. The game UI is in Simplified Chinese.
+
+Hold **W** to start and accelerate. Steer with **A / D** and brake with **S**. Hold **Space** while turning to drift, then straighten out and hit **Shift** for nitro. Press **F** to use an item and **Esc** to pause.
+
+**Chase the field on lap one. Chase your ghost on lap two.** Five AI drivers share the 5.31 km Azure Coast circuit with you. Race through the tunnels and across the bridge to the offshore wind farm. Once you set a lap time, a ghost replays your best run. The delta under the timer shows where you gained or lost time.
+
+[Listen to TIDELINE](docs/tideline.wav), the original score for Azure Coast. Switching cars brings in soft chords and plucked keys. Drums and bass join at the green light. Tap the music note or press **M** to toggle the music. Pause to adjust its volume.
+
+## Landscape touch controls
+
+[![RUSHLINE in landscape with steering on the left, brake and nitro on the right](docs/mobile.jpg)](docs/mobile.jpg)
+
+Rotate your phone to enter the [showroom](docs/mobile-showroom.jpg). Drag to rotate a car and pinch to zoom. Auto throttle is on by default. Hold either arrow to turn, then slide into the gap to straighten up. Brake while steering at speed to drift. Hold the blue nitro button on the exit. Tap **自动油门** to change throttle, graphics, camera or volume. Leaving the game or rotating into portrait pauses the race. Tap **继续比赛** to resume after a three-second countdown.
+
+[Play online](https://john-1010-cmd.github.io/RUSHLINE/) or try a local build over Wi-Fi. Run `npm run dev:lan` on your computer and open the printed LAN address on your phone. [Mobile test notes (Chinese)](docs/mobile-review.md)
+
+## Cars and racing lines
+
+[![A graphite V8 on the rotating coastal showroom platform with six paint options](docs/turntable.jpg)](docs/turntable.jpg)
+
+- **Inspect the cars.** Cycle through the GT, R2, X and V8 with **Q / E**. Drag to rotate, press **V** for close-ups and scroll to zoom up to 5×.
+- **Tune for the circuit.** Press **T** to swap wheels, wings and liveries. Try the mountain setup for more grip and stronger brakes, or the race setup for speed on the bridge. Each car keeps its own configuration.
+- **Plan a comeback.** A pulse pickup returns after two seconds. A rival traveling at 200 km/h covers about 278 meters in five seconds, still within the pulse’s 400-meter range. Save some nitro for the pass.
+
+[Headlights](docs/front.jpg) · [Brakes and wheels](docs/macro.jpg) · [Workshop](docs/garage.jpg) · [Ghost replay](docs/ghost.jpg)
+
+## Under the hood
+
+| Design question | Implementation |
+| --- | --- |
+| How does the front axle lead a turn? | The [main loop](src/main.js) advances physics in 1/120-second steps. The [bicycle model](src/driving.js) derives yaw from steering angle, speed and wheelbase. Tracking the direction of travel separately lets the rear tires regain grip gradually after a drift. |
+| How do rivals choose a line? | The [track](src/track.js) samples a closed Catmull–Rom spline roughly every half meter. [AI drivers](src/rivals.js) read upcoming curvature and weigh the cost of changing lanes against their inventory and pickup timing. |
+| Who wins a contested pickup? | [Pickup detection](src/driving.js) calculates when each car’s nose entered the zone within a simulation step. The first eligible car wins. All six cars share [respawn timers](src/features.js), while boost pads stay on the track. |
+| How does the live lap delta work? | [Replay](src/laps.js) captures track distance, lateral offset, heading and wheel angle at 10 Hz. Interpolating by time animates the ghost. A binary search by distance compares the two runs at the same spot on the circuit. |
+| How does everything fit in one file? | Code generates [bodywork](src/car.js), [wheels](src/wheels.js) and the [road](src/road.js). Web Audio synthesizes the [effects](src/audio.js) and [soundtrack](src/music.js). The [build script](build.mjs) bundles JavaScript with esbuild and inlines the styles, logo, fonts and third-party notices. |
+
+The [showroom](src/studio.js) uses a separate camera and lighting setup. Only the coast is defocused, and the renderer skips unchanged frames. During a race the [renderer](src/scene.js) adjusts resolution to the frame rate and uses simpler models for distant rivals.
+
+## Development
+
+Run these commands at the project root with Node.js and npm. Tested with Node.js 24.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the address printed in the terminal, usually [127.0.0.1:4177](http://127.0.0.1:4177/). Set the `PORT` environment variable to use a different port. Changes in `src/` trigger a rebuild. Refresh to see the result. Each build replaces `index.html`.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev:lan` | Serve the game to devices on the same network. Use a trusted network and stop the server with Ctrl+C. |
+| `npm test` | Run the [Node.js tests](test), including two-lap simulations for all four cars, collisions, shields, contested pickups, ghost replays, showroom framing, landscape touch controls and music playback. |
+| `npm run build` | Regenerate the standalone `index.html`. |
+
+[Showroom validation (Chinese)](docs/showroom-review.md) · [Full driving guide (Chinese)](docs/guide.md)
+
+**Local saves** — Driving preferences, car setups, records and ghost data stay in the current browser. Opening the file directly and using the dev server may give you separate saves.
+
+**Third-party credits** — The build includes the MIT license for Three.js and the SIL Open Font License for Barlow Condensed.

@@ -1,0 +1,228 @@
+import * as T from 'three'
+import { V, canvasTexture } from './geometry.js'
+import { buildHorizon } from './horizon.js'
+import { buildRoad } from './road.js'
+import { createCars } from './car.js'
+import { reflection } from './paint.js'
+import { createStudio } from './studio.js'
+import { Turntable } from './turntable.js'
+import { sample, at, clamp, trackGap } from './track.js'
+import { buildItems } from './track-items.js'
+import { makeEffects } from './effects.js'
+import { makeGhost, rivalEffects } from './replay-view.js'
+import { landmarks } from './landmarks.js'
+import {qualityLevels,pixelRatio,adaptiveScale} from './quality.js'
+
+function makeSmoke(scene) {
+  const texture=canvasTexture(64,64,c=>{
+    const g=c.createRadialGradient(32,32,0,32,32,32)
+    g.addColorStop(0,'#fff');g.addColorStop(.42,'#ffffffaa');g.addColorStop(1,'#ffffff00')
+    c.fillStyle=g;c.fillRect(0,0,64,64)
+  })
+  const pool=Array.from({length:44},()=>{
+    const sprite=new T.Sprite(new T.SpriteMaterial({map:texture,transparent:true,depthWrite:false}))
+    sprite.visible=false
+    scene.add(sprite)
+    return {sprite,life:0}
+  })
+  let n=0,elapsed=0
+  return (dt,p,q,emit,clear,density)=>{
+    elapsed+=dt
+    if(emit && elapsed>.025/density){
+      elapsed=0
+      for(const side of [-1,1]){
+        const puff=pool[n++%pool.length]
+        puff.life=.65
+        const offset=p.spec.wheelbase*.5
+        puff.sprite.position.copy(at(q,p.x+side*.94-offset*Math.sin(p.heading),.24,-offset*Math.cos(p.heading)))
+        puff.sprite.visible=true
+      }
+    }
+    for(const puff of pool)if(puff.life>0){
+      puff.life=clear?0:Math.max(0,puff.life-dt)
+      const s=puff.sprite
+      s.visible=puff.life>0
+      s.position.y+=dt*.77
+      s.material.opacity=puff.life*.61
+      s.scale.setScalar(2.3-2.75*puff.life)
+    }
+  }
+}
+
+export function createScene(canvas,mobileQuality=null) {
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFSoftShadowMap
+  const scene=new T.Scene()
+  const camera=new T.PerspectiveCamera(49,1,.135,2200)
+  const sky=new T.HemisphereLight(0xfffcfa,0xc1ccf1,1.84)
+  scene.add(sky)
+  scene.fog=new T.FogExp2(0xc3e1f0,.00251)
+  scene.environment=reflection()
+  const sun=new T.DirectionalLight(0xffefd5,2.18)
+  let level=qualityLevels[mobileQuality??'high']
+  sun.castShadow=level.shadow>0
+  if(sun.castShadow)sun.shadow.mapSize.setScalar(level.shadow)
+  sun.shadow.normalBias=.024
+  sun.shadow.bias=-.00024
+  Object.assign(sun.shadow.camera,{left:-33,right:33,top:33,bottom:-33,near:1,far:142})
+  scene.add(sun,sun.target)
+  const horizon=buildHorizon(scene)
+  const updateRoad=buildRoad(scene)
+  const updateItems=buildItems(scene)
+  const updateLandmarks=landmarks(scene)
+  const effects=makeEffects(scene)
+  const {getPlayer,bots}=createCars()
+  let hero=getPlayer(0)
+  for(const car of [hero,...bots])scene.add(car.root)
+  const smoke=makeSmoke(scene)
+  const replay=makeGhost(scene,bots)
+  const badges=bots.map(car=>rivalEffects(car))
+  const view=new Turntable(),studio=createStudio(renderer,view,scene,camera)
+  let w,h,ratio,menu,clock=0,follow=0,extraFov=0
+  let quality=1,frames=0,elapsed=0,dirty=true,previousMode
+  function resolution(){
+    renderer.setPixelRatio(pixelRatio(level,menu!==false,w,h,window.devicePixelRatio,quality))
+  }
+  function setQuality(name){
+    if(level===qualityLevels[name])return
+    level=qualityLevels[name]
+    sun.shadow.map?.dispose()
+    sun.shadow.map=null
+    sun.castShadow=level.shadow>0
+    if(sun.castShadow)sun.shadow.mapSize.setScalar(level.shadow)
+    frames=elapsed=0
+    quality=1
+    dirty=true
+    resolution()
+  }
+  function adapt(dt){
+    elapsed+=dt
+    frames++
+    if(elapsed<1.2)return
+    const next=adaptiveScale(quality,frames/elapsed,level.fps)
+    if(next!==quality){quality=next;resolution()}
+    frames=elapsed=0
+  }
+  function resize() {
+    if(window.innerWidth<=window.innerHeight)return
+    w=window.innerWidth;h=window.innerHeight;ratio=w/h
+    dirty=true
+    resolution()
+    renderer.setSize(w,h,false)
+    camera.aspect=ratio;camera.updateProjectionMatrix()
+  }
+  resize()
+  window.addEventListener('resize',resize)
+  function park(car,d,x,heading,wheel,dist,far=false){
+    const q=sample(d)
+    car.root.position.copy(at(q,x,.022))
+    car.root.rotation.set(Math.atan(q.slope),q.yaw-heading,0,'YXZ')
+    if(car.far)car.far.visible=far
+    car.body.visible=!far
+    car.body.rotation.set(0,0,0)
+    for(const rim of car.rims){
+      rim.steer.visible=!far
+      if(far)continue
+      const angle=Math.atan(Math.tan(wheel)/(1-rim.n*.9*Math.tan(wheel)/car.spec.wheelbase))
+      rim.steer.rotation.y=rim.front?-angle:0
+      rim.wheel.rotation.x=-dist/car.spec.radius
+    }
+    return q
+  }
+  function draw(race,input,dt){
+    const isMenu=race.mode==='menu'
+    const p=race.player
+    const switching=menu!==isMenu
+    menu=isMenu
+    const frozen=race.mode==='paused'||race.mode==='finish'
+    if(frozen && !dirty && previousMode===race.mode)return
+    if(switching){resolution();frames=elapsed=0}
+    if(race.mode==='race'||race.mode==='countdown')adapt(dt)
+    if(!frozen)clock+=dt
+    renderer.shadowMap.autoUpdate=race.mode==='race'
+    const capture=dirty||switching
+    renderer.shadowMap.needsUpdate=!menu&&(dirty||previousMode!==race.mode)
+    previousMode=race.mode
+    dirty=false
+    // The coast, lighting and vehicle setup stay fixed between menu changes.
+    if(menu&&!capture)return studio(hero,dt,{w,h,capture})
+    let q
+    if(menu) {
+      q=park(hero,47,1.51,0,0,0)
+      const a=.776,distance=7.83
+      camera.position.copy(at(q,1.51+Math.sin(a)*distance,2.48,-Math.cos(a)*distance))
+      camera.lookAt(at(q,1.51,1.31,-.05))
+      const span=ratio<=.94?6.86:9.42
+      camera.fov=2*Math.atan(Math.max(span/ratio,3.92)/(2*distance))*180/Math.PI
+      camera.setViewOffset(w,h,ratio<=.94?0:-w*.164,0,w,h)
+      sun.target.position.copy(at(q,0,0,3))
+    } else {
+      if(hero.root.parent!==scene)scene.add(hero.root)
+      q=park(hero,p.d,p.x,p.heading,p.wheel,p.travel)
+      hero.body.rotation.set(p.pitch,0,p.roll)
+      if(switching || race.mode==='countdown') { follow=p.x;extraFov=0 }
+      follow+=(p.x-follow)*(1-Math.exp(-6*dt))
+      const behind=sample(p.d-8.03)
+      const target=sample(p.d+12.4)
+      const pace=p.speed/70
+      const cameraPoint=at(behind,follow*.9,3.24+(race.stable?0:pace*.14))
+      const look=at(target,follow*.84,-.78-Math.max(0,1-ratio)*2.6)
+      // Temper the look-ahead in hairpins, especially on narrow phone screens.
+      const focus=clamp(ratio*.39,.23,.68)
+      const center=hero.root.position
+      look.x=T.MathUtils.lerp(cameraPoint.x+(center.x-cameraPoint.x)*2.61,look.x,focus)
+      look.z=T.MathUtils.lerp(cameraPoint.z+(center.z-cameraPoint.z)*2.61,look.z,focus)
+      const hit=race.impact
+      if(!race.stable && hit && !hit.saved){
+        const age=race.time-hit.time
+        cameraPoint.y+=Math.sin(age*55)*Math.exp(-age*14)*hit.power*.126
+      }
+      camera.position.copy(cameraPoint)
+      camera.lookAt(look)
+      const surge=p.boost || (p.pad && !input.brake)
+      extraFov+=((surge?4.5:0)-extraFov)*(1-Math.exp(-4*dt))
+      camera.fov=clamp((race.stable?54:50+4.2*pace+extraFov)+Math.max(0,1.35-ratio)*27,46,84)
+      // On shorter displays, leave room below the rear bumper for the speedometer.
+      const lift=mobileQuality?clamp((492-h)*.10,0,h*.066):0
+      if(lift)camera.setViewOffset(w,h,0,lift,w,h)
+      else if(camera.view?.enabled)camera.clearViewOffset()
+      sun.target.position.copy(at(q,0,0,12))
+    }
+    camera.updateProjectionMatrix()
+    for(const f of hero.fire){
+      f.visible=(p.boost||p.pad&&!input.brake)&&!menu
+      f.scale.y=.82+.42*Math.sin(clock*33+f.position.x*7)
+      f.position.z=hero.exhaust[2]+f.scale.y*.38
+    }
+    hero.red.color.set(!menu&&input.brake?0xff9c61:0xff2519)
+    bots.forEach((car,i)=>{
+      const b=race.bots[i],dist=trackGap(p.d,b.d)
+      car.root.visible=!menu && !b.finish && dist<335 && dist> -18
+      if(car.root.visible){
+        park(car,b.d,b.x,b.heading,b.lat*.025,b.d,dist>level.detail)
+        car.body.rotation.set(b.pitch,0,b.roll)
+        badges[i](race,b,dist)
+      }
+    })
+    replay(race)
+    smoke(dt,p,q,race.mode==='race'&&p.drift,menu||race.mode==='countdown',level.particles)
+    effects(race,frozen?0:dt,hero,input.brake,level.particles)
+    updateItems(race,clock)
+    updateLandmarks(clock,menu?47:p.d)
+    horizon(clock,camera)
+    updateRoad(camera.position,menu?445:level.scenery)
+    sun.position.copy(sun.target.position).add(V(43,65,39))
+    if(menu)studio(hero,dt,{w,h,capture})
+    else renderer.render(scene,camera)
+  }
+  function select(model){
+    hero.root.removeFromParent()
+    hero=getPlayer(model)
+    scene.add(hero.root)
+    dirty=true
+  }
+  return {draw,select,view,setQuality,get fps(){return level.fps},
+    configure(settings){hero.configure(settings);dirty=true},
+  }
+}

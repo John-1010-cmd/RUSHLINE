@@ -1,0 +1,20 @@
+{
+  "name": "rushline-racing",
+  "version": "0.3.0",
+  "description": "RUSHLINE is a 3D arcade racer built with Three.js. Race five AI drivers and your best lap in a single offline HTML file.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "dev:lan": "node build.mjs --serve --lan"
+  },
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@fontsource/barlow-condensed": "5.2.8",
+    "esbuild": "0.25.12"
+  }
+}

@@ -1,0 +1,176 @@
+import * as T from 'three'
+import { at, sample, trackGap, LENGTH } from './track.js'
+import { Batch, canvasTexture, mesh, surface, unlit, matte } from './geometry.js'
+import { features, kinds, available } from './features.js'
+
+function gateTexture(){
+  return canvasTexture(1024,184,(c,w,h)=>{
+    c.fillStyle='#082237';c.fillRect(0,0,w,h)
+    c.fillStyle='#2cddff';c.fillRect(0,0,w,9);c.fillRect(0,h-10,w,10)
+    for(const sign of [-1,1]){
+      c.save()
+      c.translate(w/2,h/2);c.scale(sign,1)
+      for(let i=0;i<3;i++){
+        const x=242+i*68
+        c.beginPath();c.moveTo(x,0);c.lineTo(x+47,-51);c.lineTo(x+90,-51)
+        c.lineTo(x+46,0);c.lineTo(x+90,51);c.lineTo(x+47,51)
+        c.closePath();c.fill()
+      }
+      c.restore()
+    }
+    c.beginPath()
+    for(const [x,y] of [[460,26],[391,26],[328,103],[377,103],[350,162],[464,76],[411,76]])c.lineTo(x,y)
+    c.fill()
+    c.fillStyle='white';c.font='italic 800 162px Display';c.fillText('N2O',477,147)
+  })
+}
+
+function padTexture(nitro){
+  const accent=nitro?'#2ce6ff':'#ffb128'
+  const dark=nitro?'#075c88':'#cf400c'
+  return canvasTexture(512,640,(c,w,h)=>{
+    const grad=c.createLinearGradient(0,0,w,0)
+    grad.addColorStop(0,dark);grad.addColorStop(.5,accent);grad.addColorStop(1,dark)
+    c.fillStyle=grad;c.fillRect(0,0,w,h)
+    c.fillStyle='#07172533'
+    for(let y=0;y<h;y+=10)c.fillRect(0,y,w,2)
+    for(let x of [4,w-25]){
+      c.fillStyle='#13273c';c.fillRect(x,0,21,h)
+      c.fillStyle=accent;c.fillRect(x+2,0,17,h)
+      c.fillStyle='#fff'
+      for(let y=10;y<h;y+=80)c.fillRect(x+5,y,11,46)
+    }
+    for(const y of [20,340]) {
+      c.beginPath();c.moveTo(53,y+153);c.lineTo(256,y);c.lineTo(459,y+153)
+      c.lineTo(459,y+270);c.lineTo(256,y+127);c.lineTo(53,y+270)
+      c.closePath();c.fillStyle='#fffbe6';c.fill()
+    }
+  })
+}
+
+function bonusTexture(kind){
+  const tint=kinds[kind].color
+  return canvasTexture(256,256,c=>{
+    c.translate(128,128)
+    c.beginPath()
+    for(let i=0;i<6;i++){
+      const a=(i/3+.5)*Math.PI
+      c.lineTo(Math.cos(a)*102,Math.sin(a)*102)
+    }
+    c.closePath()
+    c.shadowBlur=26;c.shadowColor=tint
+    c.fillStyle='#0d1b34';c.fill()
+    c.lineWidth=10;c.lineJoin='round';c.strokeStyle=tint;c.stroke()
+    c.shadowBlur=0
+    c.strokeStyle='white';c.fillStyle=tint
+    c.lineCap='round'
+    if(kind==='pulse'){
+      c.lineWidth=14
+      c.beginPath()
+      for(const [x,y] of [[-58,0],[-33,0],[-14,-49],[14,49],[33,0],[58,0]])c.lineTo(x,y)
+      c.stroke()
+    }else if(kind==='wave'){
+      c.beginPath();c.arc(0,0,14,0,Math.PI*2);c.fill()
+      for(const a of [0,Math.PI]){
+        for(const r of [33,55]){
+          c.beginPath();c.arc(0,0,r,a-.9,a+.9);c.stroke()
+        }
+      }
+    }else if(kind==='shield'){
+      c.beginPath()
+      c.moveTo(0,-53);c.lineTo(44,-35);c.quadraticCurveTo(48,31,0,55)
+      c.quadraticCurveTo(-48,31,-44,-35);c.closePath()
+      c.fill();c.stroke()
+      c.beginPath();c.moveTo(0,-36);c.lineTo(-29,-25)
+      c.quadraticCurveTo(-30,8,0,37);c.fillStyle='#fff';c.fill()
+    }else{
+      for(const r of [50,27]){
+        c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.stroke()
+      }
+      for(let i=0;i<12;i++){
+        c.rotate(Math.PI/6);c.fillRect(-5,34,10,11)
+      }
+      c.beginPath();c.arc(0,0,12,0,Math.PI*2);c.fill()
+    }
+  })
+}
+
+// Follow the road every two metres, including vertical transitions at the bridge.
+function strip(root,f,texture){
+  const rows=[],n=Math.ceil(f.length/2)
+  for(let i=0;i<=n;i++){
+    const q=sample(f.d+f.length*(1-i/n))
+    rows.push([-1,1].map(s=>at(q,f.x+s*f.halfWidth,.044).toArray()))
+  }
+  const t=texture.clone()
+  t.wrapT=T.RepeatWrapping;t.repeat.y=Math.round(f.length/9)
+  t.needsUpdate=true
+  surface(root,unlit(0xffffff,{map:t,side:T.DoubleSide}),rows)
+}
+
+function station(root,f,sign){
+  const q=sample(f.d)
+  const b=new Batch()
+  for(const s of [-1,1]){
+    const x=f.x+s*(f.halfWidth+.14)
+    b.block(at(q,x,4.32),.25,.98,.51,0x10293c,q.yaw)
+    b.block(at(q,x,3.74),.174,.35,.42,0x1ce3ff,q.yaw)
+    for(const along of [0,4.5,9,13.5]){
+      const r=sample(f.d+along)
+      b.block(at(r,x,.078),.08,.09,3.4,0x54f1ff,r.yaw)
+    }
+  }
+  // Hang the sign from the outer rail. Both sides of the lane remain driveable.
+  const s=Math.sign(f.x)
+  b.block(at(q,8.63*s,2.48),.45,5.34,.52,0x152d43,q.yaw)
+  b.block(at(q,8.63*s,2.62),.5,2.78,.56,0x00bde5,q.yaw)
+  b.block(at(q,(8.63*s+f.x)/2,4.7),8.63-Math.abs(f.x)+.38,.47,.54,0x192e41,q.yaw)
+  b.block(at(q,f.x,4.32),f.halfWidth*2+.46,1.05,.42,0x0b2636,q.yaw)
+  b.finish(root,matte(0xffffff,{vertexColors:true,side:T.DoubleSide}))
+  const screen=mesh(root,new T.PlaneGeometry(f.halfWidth*2+.45,1.04),sign)
+  screen.position.copy(at(q,f.x,4.32,-.28));screen.rotation.y=q.yaw
+}
+
+export function buildItems(scene){
+  const decals={pad:padTexture(false),nitro:padTexture(true)}
+  const sign=unlit(0xffffff,{map:gateTexture()})
+  const art={}
+  for(const k of ['shield','grip','pulse','wave']){
+    art[k]=unlit(0xffffff,{map:bonusTexture(k),transparent:true,alphaTest:.03,side:T.DoubleSide,depthWrite:false})
+  }
+  const objects=features.map(f=>{
+    const group=new T.Group()
+    scene.add(group)
+    if(decals[f.kind]){
+      strip(group,f,decals[f.kind])
+      if(f.kind==='nitro')station(group,f,sign)
+      return {f,group}
+    }
+    const q=sample(f.d+1)
+    group.position.copy(at(q,f.x,.06))
+    group.rotation.set(Math.atan(q.slope),q.yaw,0,'YXZ')
+    const icon=mesh(group,new T.PlaneGeometry(2.48,2.48),art[f.kind],0,1.63)
+    const color=kinds[f.kind].color
+    const ring=mesh(group,new T.RingGeometry(1.07,1.21,32),unlit(color,{side:T.DoubleSide}))
+    ring.rotation.x=-Math.PI/2
+    mesh(group,new T.CircleGeometry(1.05,32),unlit(color,{transparent:true,opacity:.27,side:T.DoubleSide}),0,-.006).rotation.x=-Math.PI/2
+    const halo=mesh(group,new T.CylinderGeometry(.76,1.15,1.05,18,1,true),
+      unlit(color,{opacity:.125,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),0,.56)
+    return {f,group,icon,ring,halo}
+  })
+  return (race,t)=>{
+    const d=race.player.d
+    for(const {f,group,icon,ring,halo} of objects){
+      const delta=trackGap(d,f.d)
+      const lap=Math.round((d+delta-f.d)/LENGTH)
+      group.visible=race.mode!=='menu' && lap>=0 && delta<235 && delta>-(f.length+14) &&
+        available(race,f)
+      if(!group.visible || !icon)continue
+      const wave=Math.sin(t*3.4+f.d)
+      icon.position.y=1.67+wave*.15
+      icon.rotation.y=Math.sin(t*2.3+f.index)*.22
+      ring.scale.setScalar(1+.055*wave)
+      halo.material.opacity=.17+.05*wave
+    }
+  }
+}

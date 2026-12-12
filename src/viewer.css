@@ -1,0 +1,68 @@
+#menu{cursor:grab}
+#menu.dragging,#menu.dragging *{cursor:grabbing}
+#menu .intro,#keys,#detailHeader{pointer-events:none}
+#menu button,#colors,#detailHeader>div{pointer-events:auto}
+#detailHeader,#shotList{display:none}
+#viewerTools,#shotList,#leaveView,#detailHeader>div{
+  position:absolute;align-items:center;width:max-content;
+  background:linear-gradient(110deg,#0c1825df,#17273bd1);
+  border:1px solid #f2fbff4d;border-radius:3em;box-shadow:0 5px 17px #030f1b38;
+  font-size:clamp(12px,1.02vw,21px);font-weight:600;
+  padding:.24em;backdrop-filter:blur(16px);cursor:default
+}
+#viewerTools{display:flex;left:59.5%;bottom:calc(6.28vh - .43em);transform:translateX(-50%)}
+#viewerTools button,#shotList button,#detailHeader button{
+  height:2.5em;min-width:2.37em;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:2em;gap:.45em;transition:background .16s,color .16s;white-space:nowrap
+}
+#viewerTools i{width:1px;height:1.2em;background:#fff4;margin:0 .31em}
+#viewerTools button:hover:not(:disabled),#detailHeader button:hover,#shotList button:hover{background-color:#ffffff24}
+#viewerTools button:disabled{opacity:.35;cursor:default}
+#viewerTools #spin,#viewerTools #preview{padding:0 .83em}
+#viewerTools #spin svg{width:1.55em;height:1.55em;color:#ff845a}
+#viewerTools #zoomLevel{font:600 1.24em/1 Label;height:1.96em;letter-spacing:.03em}
+#viewerTools #spin[aria-pressed=true],#shotList [aria-pressed=true]{background:#ec491e;color:#fff}
+#viewerTools #spin[aria-pressed=true] svg{color:#fff;width:1.22em}
+#viewerTools #resetView{display:none}
+.tuning #viewerTools #resetView,.inspecting #viewerTools #resetView{display:inline-flex}
+.inspecting #viewerTools #preview,.tuning #viewerTools #preview{display:none}
+.inspecting #brand,.inspecting .intro,.inspecting #keys,.inspecting #actions{display:none}
+body.inspecting #shade{background:linear-gradient(180deg,#02142565,transparent 17%,transparent 80%,#0409129c)}
+.inspecting #detailHeader{display:block}
+#detailHeader{position:absolute;inset:var(--row) var(--gutter) auto}
+#detailHeader>div{display:flex;left:50%;transform:translateX(-50%);gap:.45em}
+#viewPrev svg{transform:rotate(180deg)}
+#viewName{font-size:1.26em;min-width:6.2em;text-align:center;transform:skew(-9deg)}
+#detailHeader #leaveView{height:3.1em;padding:0 1.2em;cursor:pointer}
+.inspecting #colors{top:calc(var(--row) + .42em);bottom:auto}
+.inspecting #viewerTools{left:auto;right:var(--gutter);transform:none}
+.inspecting #shotList{display:flex;bottom:calc(6.28vh - .43em);left:var(--gutter)}
+#shotList button{padding:0 1.52em;letter-spacing:.055em}
+.tuning #viewerTools{left:51%}
+@media(max-width:1180px){
+  #keys span:last-child,#keys span:nth-last-child(2){display:none}
+  #viewerTools{left:55%}
+}
+@media(max-width:1040px){
+  #colors span,#keys span:nth-child(3){display:none}
+  #viewerTools{left:50%}
+}
+@media(max-width:850px){
+  #keys{display:none}
+  #viewerTools{left:var(--gutter);transform:none}
+  .tuning #viewerTools{left:42%;font-size:11px}
+  #shotList button{padding:0 1em}
+}
+@media(max-height:570px) and (orientation:landscape){
+  #viewerTools,#shotList,#detailHeader>div,#detailHeader #leaveView{font-size:10px}
+  #viewerTools,.inspecting #shotList{bottom:4.4vh}
+  #keys{display:none}
+  #viewerTools{left:var(--gutter);transform:none}
+  .tuning #viewerTools{left:39%}
+}
+
+@media(max-width:660px) and (orientation:landscape){
+  .inspecting #colors{display:none}
+  #detailHeader>div{left:auto;right:0;transform:none}
+  #shotList button{padding:0 .7em}
+}
