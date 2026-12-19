@@ -7,14 +7,15 @@ import {collide} from '../src/contact.js'
 import {Race} from '../src/race.js'
 import {cars} from '../src/garage.js'
 import {validLap,playback} from '../src/laps.js'
+import {scoreStep} from '../src/scoring.js'
 
 const dt=1/120
 beforeEach(()=>selectCourse('ridge'))
 afterEach(()=>selectCourse('coast'))
 
-test('Crimson Ridge closes cleanly and contains two distinct bridges and landing decks',()=>{
+test('Crimson Ridge closes cleanly and contains two curved branches and landing decks',()=>{
   assert.equal(course.name,'赤岩峡谷')
-  assert.equal((LENGTH/1000).toFixed(2),'7.06')
+  assert.equal((LENGTH/1000).toFixed(2),'8.40')
   assert.ok(point(-.1).distanceTo(point(.1))<.21)
   assert.equal(shortcuts.length,2)
   assert.equal(jumps.length,2)
@@ -27,8 +28,8 @@ test('Crimson Ridge closes cleanly and contains two distinct bridges and landing
     const start=at(sample(f.start,true)),end=point(f.end)
     assert.ok(start.distanceTo(point(f.start))<.01)
     assert.ok(at(sample(f.end-.001,true)).distanceTo(end)<.01)
-    assert.ok(Math.abs(end.distanceTo(start)+f.saved-(f.end-f.start))<.01)
-    assert.ok(f.saved>70)
+    assert.ok(end.distanceTo(start)*1.05<f.end-f.start-f.saved)
+    assert.ok(f.saved>150)
     assert.ok(at(sample(f.start+300,true)).distanceTo(point(f.start+300))>90)
   }
   for(const lip of jumps){
@@ -40,7 +41,23 @@ test('Crimson Ridge closes cleanly and contains two distinct bridges and landing
   assert.equal(shortcuts.length+jumps.length,0)
 })
 
-test('either bridge is a real time saving for either lap, with no teleport or off-road pickup',()=>{
+test('pickup prompts never steer drivers towards one road while the junction is open',()=>{
+  const r=new Race(),p=r.player
+  p.speed=64
+  for(const f of shortcuts){
+    for(const offset of [-35,0,25,38]){
+      p.d=f.start+offset
+      assert.deepEqual(upcoming(r),[])
+    }
+    p.d=f.start+55
+    assert.ok(upcoming(r).length)
+    p.cut=true
+    assert.deepEqual(upcoming(r),[])
+    p.cut=false
+  }
+})
+
+test('each branch saves real distance on either lap, with no teleport or off-road pickup',()=>{
   for(const lap of [0,1])for(const f of shortcuts){
     const race=new Race(),p=race.player
     const main=lap*LENGTH
@@ -88,6 +105,27 @@ test('one lane stays on the main course and horizontally or vertically separated
   assert.equal(a.impact.kind,'front')
 })
 
+test('opponents on the tightest part of the bridge collide at physical car length',()=>{
+  const r=new Race(),a=r.player,b=r.bots[0],f=shortcuts[1]
+  const d=(f.start+f.end)/2
+  Object.assign(a,{d,cut:true,x:0,speed:64})
+  Object.assign(b,{d:d+9.1,cut:true,x:0,speed:36})
+  assert.ok(at(sample(a.d,true)).distanceTo(at(sample(b.d,true)))<a.spec.halfLength+b.spec.halfLength-.13)
+  collide(r,a,b)
+  assert.equal(a.impact.kind,'front')
+  assert.equal(b.impact.kind,'back')
+})
+
+test('the exit of one hairpin never invalidates a clean approach to the next',()=>{
+  const r=new Race(),p=r.player
+  Object.assign(p,{x:0,speed:48})
+  for(p.d=0;p.d<LENGTH;p.d+=p.speed*dt){
+    p.steer=Math.sign(sample(p.d).k)
+    scoreStep(r,dt)
+  }
+  assert.equal(r.score.perfect,corners.length)
+})
+
 test('speed at takeoff determines the arc and the wheels regain grip on landing',()=>{
   for(const lip of jumps){
     let previous=0
@@ -99,7 +137,8 @@ test('speed at takeoff determines the arc and the wheels regain grip on landing'
         p.prevD=p.d
         const fuel=p.nitro
         drive(p,{gas:true,boost:p.lift>0,drift:true},dt)
-        assert.ok(p.nitro>=fuel&&!p.boost)
+        if(p.lift>0)assert.ok(p.nitro<fuel&&p.boost)
+        else assert.ok(p.nitro>=fuel&&!p.boost)
         updateRoute(p,dt)
         peak=Math.max(peak,p.lift)
         if(p.tilt<0)descending=true
@@ -121,7 +160,7 @@ test('a full two-lap race tracks both shortcuts, four jumps and their replay wit
   race.reset()
   const p=race.player
   let flights=0,entries=0,rivalCut=false
-  for(let i=0;i<120*350&&race.mode!=='finish';i++){
+  for(let i=0;i<120*480&&race.mode!=='finish';i++){
     if(i%8===0){
       const gate=shortcuts.find(f=>f.start>=wrap(p.d)&&f.start-wrap(p.d)<105)
       const x=gate?gate.side*4.2:0

@@ -9,7 +9,7 @@ import { createCars } from './car.js'
 import { reflection } from './paint.js'
 import { createStudio } from './studio.js'
 import { Turntable } from './turntable.js'
-import { sample, at, clamp, trackGap, course } from './track.js'
+import { sample, at, clamp, trackGap, course, routeScale, shortcuts, wrap } from './track.js'
 import { buildItems } from './track-items.js'
 import { makeEffects } from './effects.js'
 import { makeGhost, rivalEffects } from './replay-view.js'
@@ -114,7 +114,7 @@ export function createScene(canvas,mobileQuality=null) {
   const replay=makeGhost(scene,bots)
   const badges=bots.map(car=>rivalEffects(car))
   const view=new Turntable(),studio=createStudio(renderer,view,scene,camera)
-  let w,h,ratio,menu,clock=0,follow=0,extraFov=0
+  let w,h,ratio,menu,clock=0,follow=0,extraFov=0,reverseView=0,lastCut=false
   let quality=1,frames=0,elapsed=0,dirty=true,previousMode
   changeCourse()
   function resolution(){
@@ -211,20 +211,38 @@ export function createScene(canvas,mobileQuality=null) {
       if(hero.root.parent!==scene)scene.add(hero.root)
       q=park(hero,p,playerWheel(p),p.travel)
       hero.body.rotation.set(p.pitch,0,p.roll)
-      if(switching || race.mode==='countdown') { follow=p.x;extraFov=0 }
+      if(switching || race.mode==='countdown') { follow=p.x;extraFov=0;reverseView=0 }
+      if(lastCut!==p.cut)follow=p.x
+      lastCut=p.cut
       follow+=(p.x-follow)*(1-Math.exp(-6*dt))
       // Give the longer chassis and their plumes room above the centre HUD.
-      const behind=sample(p.d-(mobileQuality?8.78:8.03),p.cut)
-      const target=sample(p.d+12.4,p.cut)
-      const pace=p.speed/70
+      reverseView+=((p.speed<0?1:0)-reverseView)*(1-Math.exp(-6*dt))
+      const back=(mobileQuality?8.78:8.03)+reverseView*3.4
+      const metres=1/routeScale(p.d,p.cut)
+      const behind=sample(p.d-back*metres,p.cut)
+      const target=sample(p.d+12.4*metres,p.cut)
+      const pace=Math.abs(p.speed)/70
       const liftY=p.lift||0
-      const cameraPoint=at(behind,follow*.9,3.24+liftY*.87+(race.stable?0:pace*.14))
+      const cameraPoint=at(behind,follow*.9,3.24+reverseView*2.8+liftY*.87+(race.stable?0:pace*.14))
       const look=at(target,follow*.84,-.78+liftY*.57-Math.max(0,1-ratio)*2.6)
       // Temper the look-ahead in hairpins, especially on narrow phone screens.
       const focus=clamp(ratio*.39,.23,.68)
       const center=hero.root.position
       look.x=T.MathUtils.lerp(cameraPoint.x+(center.x-cameraPoint.x)*2.61,look.x,focus)
       look.z=T.MathUtils.lerp(cameraPoint.z+(center.z-cameraPoint.z)*2.61,look.z,focus)
+      // Keep the camera in the same world frame while the player can move
+      // freely across the junction. The local offset changes at the seam.
+      for(const f of shortcuts){
+        const d=wrap(p.d),distance=Math.min(Math.abs(d-f.start),Math.abs(d-f.end))
+        if(distance>=77)continue
+        const blend=T.MathUtils.smoothstep(distance,43,77)
+        const axis=Math.sign(f.tx)
+        cameraPoint.x=T.MathUtils.lerp(center.x-axis*back,cameraPoint.x,blend)
+        cameraPoint.z=T.MathUtils.lerp(center.z,cameraPoint.z,blend)
+        look.x=T.MathUtils.lerp(center.x+axis*12.4,look.x,blend)
+        look.z=T.MathUtils.lerp(center.z,look.z,blend)
+      }
+      look.y-=reverseView*2
       const hit=race.impact
       if(!race.stable && hit && !hit.saved){
         const age=race.time-hit.time

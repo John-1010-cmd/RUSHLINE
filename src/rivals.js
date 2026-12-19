@@ -3,6 +3,7 @@ import {cars,rivals} from './garage.js'
 import {features,readyOnArrival,onPad,isAttack} from './features.js'
 import {makePlayer} from './driving.js'
 import {difficulties} from './difficulty.js'
+import {bounds,roadWidth} from './junctions.js'
 
 export function grid(difficulty=0){
   const skill=Number.isInteger(difficulty)&&difficulties[difficulty]||difficulties[0]
@@ -20,14 +21,13 @@ export function grid(difficulty=0){
 // collect it remotely or reserve it before crossing the same trigger as the player.
 function route(race,b,base){
   const d=wrap(b.d),lap=Math.floor(b.d/LENGTH)
-  if(b.cut)return base
-  // Commit before the fork, but leave the entry gate and actual time saving
-  // to the same lane test and road geometry used for the player's car.
+  // Set up before the fork and hold the chosen line through the open mouth.
   for(const fork of shortcuts){
-    if(d>=fork.start||d<fork.start-100)continue
+    if(d>=fork.start+55||d<fork.start-100)continue
     const take=(b.id+lap+(fork.side>0?0:2))%5<b.skill.cuts
-    return take?fork.side*3.4:-fork.side*1.8
+    return take?fork.side*(b.cut?1.2:3.15):-fork.side*1.8
   }
+  if(b.cut)return base*.53
   let aim=base,priority=0,passed=false
   for(const f of features){
     const gap=f.d-d
@@ -47,7 +47,8 @@ function route(race,b,base){
 }
 
 function advance(b,dt){
-  b.x=clamp(b.x+b.lat*dt,-6.35,6.35)
+  const [l,r]=bounds(b)
+  b.x=clamp(b.x+b.lat*dt,l+1.57,r-1.57)
   b.kick*=Math.exp(-4.5*dt)
   b.roll*=Math.exp(-8*dt)
   b.pitch*=Math.exp(-9*dt)
@@ -58,19 +59,21 @@ export function driveRivals(race,dt){
   const p=race.player
   for(const b of race.bots){
     if(b.finish)continue
-    // A launch locks in the departure heading. No mid-air lane changes or
-    // boost thrust, even if another driver or a pickup comes into range.
+    // The jets work in flight, but drivers can't change their launch vector.
     if(b.lift){
-      b.pad=b.boost=false
-      b.speed=Math.max(0,b.speed-dt*1.2)
+      b.pad=false
+      b.boost=b.nitro>0&&b.speed>29&&(b.boost||b.skill.pace>0)
+      if(b.boost)b.nitro=Math.max(0,b.nitro-dt*.255/b.spec.boost)
+      b.speed=clamp(b.speed+dt*((b.boost?18*b.spec.boost:0)-1.2),0,98)
       b.lat=b.speed*Math.sin(b.heading)
       advance(b,dt)
       continue
     }
     const i=b.id-1
     const skill=b.skill
-    const ahead=sample(b.d+31,b.cut)
-    const corner=Math.max(Math.abs(ahead.k),Math.abs(sample(b.d+9,b.cut).k))
+    const metres=1/routeScale(b.d,b.cut)
+    const ahead=sample(b.d+31*metres,b.cut)
+    const corner=Math.max(Math.abs(ahead.k),Math.abs(sample(b.d+9*metres,b.cut).k))
     const grip=b.gripTime>0
     const pad=b.pad=onPad(b)
     const limit=Math.sqrt((32+i*2.45)*skill.corner*(grip?1.46:1)/(corner+.0005))
@@ -86,6 +89,7 @@ export function driveRivals(race,dt){
     const max=b.spec.top+bonus
     b.speed=b.speed>max?Math.max(max,b.speed-dt*13):
       clamp(b.speed+clamp((target+catchup-b.speed)*2,grip?-22:-17,thrust)*dt,0,max)
+    const limitX=roadWidth(b.cut)-2.72
     let line=route(race,b,b.side*2.3+Math.sin(race.time*.68+i*7)*1.3+clamp(ahead.k*125,-2.05,2.05))
     for(const other of race.drivers){
       if(other===b||other.finish)continue
@@ -101,14 +105,15 @@ export function driveRivals(race,dt){
         // Start a pass earlier at high closing speed. If the preferred side
         // is blocked by the barrier, pass on the inside.
         let side=b.x>other.x?1:-1
-        if(skill.passes && side*other.x+2.5>5.2)side=-side
+        if(skill.passes && side*other.x+2.5>limitX)side=-side
         line=other.x+side*3.3
       }
     }
-    const steer=clamp((clamp(line,-5.2,5.2)-b.x)*(grip?2.3:1.68),grip?-5.7:-4,grip?5.7:4)*skill.agility
+    const steer=clamp((clamp(line,-limitX,limitX)-b.x)*(grip?2.3:1.68),grip?-5.7:-4,grip?5.7:4)*skill.agility
     const recovery=b.impact&&!b.impact.saved?clamp((race.time-b.impact.time)/.33,.18,1):1
     b.lat=steer*Math.min(b.speed/12,1)*recovery+b.kick
     b.heading=Math.atan2(b.lat,Math.max(15,b.speed))
+    b.course=b.heading
     advance(b,dt)
   }
 }

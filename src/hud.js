@@ -1,4 +1,4 @@
-import {sample, timeString, LAPS, wrap, shortcuts, jumps} from './track.js'
+import {sample, timeString, LENGTH, LAPS, wrap, jumps} from './track.js'
 import {routeMap} from './route-map.js'
 import {features, kinds, upcoming, available, isAttack, refillIn} from './features.js'
 import {targets} from './items.js'
@@ -25,7 +25,7 @@ export function makeHUD(){
   function map(race,locked) {
     c.clearRect(0,0,540,420);c.drawImage(base,0,0)
     for(const f of features){
-      if(f.kind!=='nitro'||!available(race,f))continue
+      if(f.kind!=='nitro'||!available(race,f)||race.player.claimed?.has(race.laps.length*LENGTH+f.d))continue
       c.fillStyle=kinds.nitro.color;c.strokeStyle='#06445c';c.lineWidth=4
       c.beginPath();c.arc(...coords(sample(f.d)),8,0,Math.PI*2);c.fill();c.stroke()
     }
@@ -61,13 +61,12 @@ export function makeHUD(){
   let lastBar=-1,previous
   function routeHint(race){
     const d=wrap(race.player.d)
-    const fork=shortcuts.find(f=>f.start>d&&f.start-d<145)
+    if(race.player.speed<0){$('approach').hidden=true;return}
     const ramp=jumps.find(lip=>lip>d&&lip-d<115)
-    if(fork||ramp){
+    if(ramp){
       $('approach').hidden=race.mode!=='race'
-      const side=fork?.side===1?'靠右 ↗':'↖ 靠左'
-      write('choices',fork?side+' 进入近道':'飞坡 · 保持直线')
-      write('meters',Math.ceil(((fork?.start??ramp)-d)/5)*5+' m')
+      write('choices','飞坡 · 保持直线')
+      write('meters',Math.ceil((ramp-d)/5)*5+' m')
       previous=null
       return
     }
@@ -136,8 +135,8 @@ export function makeHUD(){
     write('lap',lap)
     write('timer',timeString(race.time))
     write('lapTime',race.laps.length?'上圈  '+timeString(race.laps[0]):'')
-    write('gear',gearFor(p.speed))
-    write('speed',Math.round(p.speed*3.6))
+    write('gear',p.speed<0?'R':gearFor(p.speed))
+    write('speed',Math.round(Math.abs(p.speed)*3.6))
     const bar=Math.round(p.nitro*1000)/10
     if(bar!==lastBar){
       $('fuel').style.transform='scaleX('+bar/100+')'
@@ -187,8 +186,8 @@ export function makeHUD(){
       note=isAttack(prize.kind)?kinds[prize.kind].name+'就绪':{nitro:'氮气已补满',shield:'护盾就绪',grip:'抓地力增强'}[prize.kind]
       tint=kinds[prize.kind].color
     }
-    else if(p.lift>0){note='腾空';tint='#ffcb64'}
-    else if(p.cut){note='近道';tint='#50ecfa'}
+    else if(p.lift>0){note=p.boost?'空中氮气':'腾空';tint=p.boost?'#70f1ff':'#ffcb64'}
+    else if(p.speed<0){note='倒车';tint='#ffcb64'}
     else if(pad){note='加速带';tint='#ffbf44'}
     else if(p.boost)note='氮气加速'
     else if(p.drift)note='漂移充能'

@@ -106,9 +106,10 @@ test('both ridge gates reward actual lane choices and separate local attacks',()
         race.drivers=[race.player,bot]
         race.bots=[bot]
         Object.assign(bot,{d:fork.start-95,x:0,speed:50})
-        for(let n=0;n<360&&bot.d<fork.start;n++)race.step(dt,{})
-        assert.ok(bot.d>=fork.start)
-        assert.equal(bot.cut,bot.x*fork.side>=1.6)
+        // Count the road actually driven after the island. The driver
+        // can still cross the mouth freely on either side of the seam.
+        for(let n=0;n<600&&bot.d<fork.start+60;n++)race.step(dt,{})
+        assert.ok(bot.d>=fork.start+60)
         if(bot.cut)taken++
       }
       assert.equal(taken,[1,2,4][level])
@@ -122,7 +123,7 @@ test('both ridge gates reward actual lane choices and separate local attacks',()
   }
 })
 
-test('rivals carry takeoff momentum over each ramp and regain steering only after landing',()=>{
+test('rivals may boost over each ramp but regain steering only after landing',()=>{
   selectCourse('ridge')
   for(const lip of jumps){
     const race=raceAt(2),b=race.bots[0]
@@ -135,8 +136,8 @@ test('rivals carry takeoff momentum over each ramp and regain steering only afte
     for(let i=0;i<240&&b.lift;i++){
       race.step(dt,{})
       assert.equal(b.heading,heading)
-      assert.equal(b.nitro,nitro)
-      assert.ok(!b.boost&&!b.pad&&b.speed<speed)
+      assert.ok(b.nitro<nitro)
+      assert.ok(b.boost&&!b.pad&&b.speed>speed)
     }
     assert.equal(b.lift,0)
     assert.ok(b.d>lip+40)

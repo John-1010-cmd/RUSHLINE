@@ -1,4 +1,5 @@
 import {clamp,trackGap,sample,routeScale} from './track.js'
+import {bounds,islandContact} from './junctions.js'
 
 // Record and resolve one effect on one driver. A shield is local to this call.
 // Neither car's penalty depends on what happened to the other driver's shield.
@@ -26,38 +27,46 @@ export function hitDriver(race,car,{kind,side,force,forward=0,source=-1,loss,kic
 export function wallContact(race,dt){
   const p=race.player,side=Math.sign(p.x)
   const edge=p.spec.halfWidth*Math.cos(p.heading)+p.spec.halfLength*Math.abs(Math.sin(p.heading))
-  const limit=7.92-edge
+  const [left,right]=bounds(p)
+  const wall=side<0?-left:right
+  const limit=wall-edge
   if(p.lift>.95){
     // Keep a safe landing on the deck without triggering a scrape or
     // burning a shield against a rail that is below the airborne car.
     p.x=clamp(p.x,-limit,limit)
     return
   }
-  if(Math.abs(p.x)<limit){
-    if(Math.abs(p.x)+edge>7.1 && p.speed>33)p.speed=Math.max(33,p.speed-dt*23)
+  const island=islandContact(p)
+  if(island?.clear)return
+  if(!island&&Math.abs(p.x)<limit){
+    if(Math.abs(p.x)+edge>wall-.82 && p.speed>33)p.speed=Math.max(33,p.speed-dt*23)
     return
   }
-  const normalSpeed=Math.max(0,p.lat*side)
-  const front=Math.sin(p.heading)*side>=0
-  const contact=side*p.x-limit
-  // Even a shielded car stays inside the guardrail.
-  p.x=side*(limit-.009)
-  if(p.wallCooldown<=0 && !p.scrape && (normalSpeed>1.25 || p.speed>10)){
-    const force=.08+normalSpeed*.06+p.speed*.0019
+  const speed=Math.abs(p.speed)
+  const direct=island&&Math.abs(island.back)>Math.abs(island.across)
+  const normalSpeed=direct?speed:Math.max(0,p.lat*side)
+  const front=direct?island.back>0:Math.sin(p.heading)*side>=0
+  const contact=island?.depth??(side*p.x-limit)
+  // A shield suppresses the penalty but never removes the physical rail.
+  if(!island)p.x=side*(limit-.009)
+  if(p.wallCooldown<=0 && !p.scrape && (normalSpeed>1.25 || speed>10)){
+    const force=.08+normalSpeed*.06+speed*.0019
     p.wallCooldown=.64
     if(hitDriver(race,p,{kind:'wall',side,force,forward:front?p.spec.halfLength*.86:-1.6,loss:.4})){
       const power=p.impact.power
       p.kick=-side*(1.6+power*3)
-      p.heading=-side*(.022+.065*power)
+      p.heading=(p.speed<0?side:-side)*(.022+.065*power)
       p.course=p.heading*.68
       p.wheel=-side*.025
     }
   }else{
     p.scrape=.095
-    p.speed=Math.max(0,p.speed-(p.speed>22?19:3.1)*dt-Math.min(.16,contact*.12))
-    if(side*p.course>0)p.course*=.6
-    if(side*p.heading>0)p.heading*=.8
+    p.speed=Math.sign(p.speed)*Math.max(0,speed-(speed>22?19:3.1)*dt-Math.min(.16,contact*.12))
+    if(side*p.course*p.speed>0)p.course*=.6
+    if(side*p.heading*p.speed>0)p.heading*=.8
   }
+  // The rebound rotates the bumper, which can bring a corner back into the cap.
+  if(island)islandContact(p)
 }
 
 function separate(a,b,front,side,dx,ds,scale){
@@ -70,10 +79,10 @@ function separate(a,b,front,side,dx,ds,scale){
     leader.d+=ds-correction
   }else{
     const fraction=a.spec.mass/(a.spec.mass+b.spec.mass)
-    const limit=6.6
+    const [al,ar]=bounds(a),[bl,br]=bounds(b)
     const old=b.x
-    b.x=clamp(old+side*dx*fraction,-limit,limit)
-    a.x=clamp(a.x-side*(dx-(b.x-old)*side),-limit,limit)
+    b.x=clamp(old+side*dx*fraction,bl+1.32,br-1.32)
+    a.x=clamp(a.x-side*(dx-(b.x-old)*side),al+1.32,ar-1.32)
   }
 }
 
@@ -82,11 +91,12 @@ const reach=(car,heading)=>car.spec.halfWidth+.57*Math.abs(Math.sin(heading))
 export function collide(race,a,b){
   const key=Math.min(a.id,b.id)*race.drivers.length+Math.max(a.id,b.id)
   const nominal=trackGap(a.d,b.d)
-  if(Math.abs(a.lift-b.lift)>1.25||Math.abs(nominal)>9){
+  // On the shorter road 10 timing metres can be less than a car length.
+  if(Math.abs(a.lift-b.lift)>1.25||Math.abs(nominal)>(a.cut&&b.cut?13:9)){
     race.contacts.delete(key)
     return
   }
-  const scale=routeScale(a.d,a.cut)
+  const scale=routeScale(a.d+nominal/2,a.cut)
   let gap=nominal*scale,relX=b.x-a.x
   if(a.cut!==b.cut){
     // The two decks still overlap for a few metres at the fork. Project

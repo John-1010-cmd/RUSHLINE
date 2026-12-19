@@ -1,4 +1,5 @@
 import { LENGTH, wrap, course, setRoute, sample, shortcuts } from './track.js'
+import {junction} from './junctions.js'
 
 export const kinds={
   nitro:{name:'氮气站',color:'#1ce3ff',icon:'bolt',respawn:2,description:'补满氮气'},
@@ -49,31 +50,34 @@ const highway=[
   ['nitro',5550,-3,18],...pair(5690),['grip',5860,-3],['shield',5860,3],
   ['pad',6070,0,105],
 ]
-// The main-road bends offer supplies and a pad to offset the faster bridges.
-// Leave the jump decks clear until even a fully boosted car has landed.
+// Keep the shared junctions and the two landing zones clear. The long line
+// offers extra nitro and acceleration in exchange for the extra distance.
 const canyon=[
-  ['nitro',122,3,16],['grip',246,-3],['shield',246,3],...pair(410),
-  ['pad',564,1.8,52],['shield',702,-3],['grip',702,3],
-  ['nitro',1013,-3,17],...pair(1174),['pad',1282,0,76],
-  ['shield',1631,-3],['grip',1631,3],...pair(1770,'wave'),['nitro',1910,3,16],
-  ['pad',2075,2.1,59],['grip',2190,-3],['shield',2190,3],
-  ...pair(2325),['nitro',2476,3,16],['pad',2608,0,60],
-  ['shield',2903,-3],['grip',2903,3],...pair(3060,'wave'),['nitro',3212,-3,17],
-  ['grip',3348,-3],['shield',3348,3],['pad',3486,-2,52],
-  ...pair(3632),['nitro',3825,3,16],
-  ['nitro',4196,-3,16],...pair(4325,'wave'),['pad',4455,0,68],
-  ['shield',4763,-3],['grip',4763,3],['nitro',4921,-3,16],
-  ...pair(5061),['pad',5199,2.4,54],['grip',5365,-3],['shield',5365,3],
-  ...pair(5510,'wave'),['nitro',5660,3,16],['shield',5811,-3],['grip',5811,3],
-  ['pad',5962,0,64],...pair(6250),['nitro',6380,3,16],
-  ['shield',6538,-3],['grip',6538,3],...pair(6700,'wave'),['pad',6945,0,84],
+  ['nitro',95,3,16],['grip',218,-3],['shield',218,3],...pair(373),
+  ['pad',457,0,48],['shield',688,-3],['grip',688,3],...pair(845,'wave'),
+  ['nitro',1096,-3,17],...pair(1210),['pad',1341,0,68],
+  ['grip',1480,-3],['shield',1480,3],['pad',1655,0,65],
+  ['shield',1920,-3],['grip',1920,3],...pair(2060,'wave'),['nitro',2230,3,16],
+  ['pad',2430,1.7,52],['grip',2540,-3],['shield',2540,3],
+  ...pair(2740),['nitro',2915,3,16],['pad',3118,0,60],
+  ['shield',3414,-3],['grip',3414,3],...pair(3550,'wave'),['nitro',3676,-3,17],
+  ['grip',3812,-3],['shield',3812,3],['pad',3973,-1.6,51],
+  ...pair(4202),['nitro',4366,3,16],['grip',4510,-3],['shield',4510,3],
+  ['pad',4770,0,90],['nitro',4958,-3,16],...pair(5130,'wave'),
+  ['pad',5240,0,72],['shield',5429,-3],['grip',5429,3],
+  ['nitro',5787,-3,16],...pair(5930),['pad',6058,1.7,54],
+  ['grip',6240,-3],['shield',6240,3],...pair(6477,'wave'),['nitro',6611,3,16],
+  ['shield',6790,-3],['grip',6790,3],...pair(7025),['pad',7215,0,61],
+  ['nitro',7515,3,16],['shield',7660,-3],['grip',7660,3],...pair(7900,'wave'),
+  ['grip',8050,-3],['shield',8050,3],['pad',8140,0,57],
 ]
-const canyonApexes=[165,288,400,531,635,769,1653,1871,1967,2074,2191,2289,2392,2511,
-  3079,3202,3321,3441,3540,3677,3797,4808,4943,5067,5178,5281,5408,5509,5644,5764,5862,
-  6406,6516,6612,6745,6858,6958]
+const canyonApexes=[166,282,448,552,615,792,909,967,1027,1169,1288,1615,1799,1855,2117,
+  2368,2629,2993,3574,3918,4093,4150,4299,4626,4915,5050,5386,5606,5736,6000,6352,6415,
+  6670,6920,7058,7791,7982,8310]
 const layout=rows=>rows.map(([kind,d,x,length=2.6],index)=>({
-  kind,d,x,length,index,
-  halfWidth:kind==='pad'?(x===0?4.45:2.86):kind==='nitro'?2.47:1.75,
+  kind,d,x:course.id==='ridge'?x*.78:x,length,index,
+  halfWidth:course.id==='ridge'?(kind==='pad'?(x===0?3.82:2.32):kind==='nitro'?2.06:1.52):
+    kind==='pad'?(x===0?4.45:2.86):kind==='nitro'?2.47:1.75,
 }))
 
 const coastCorners=[
@@ -101,7 +105,7 @@ export function selectCourse(id){
 }
 selectCourse('coast')
 export function onPad(car){
-  if(car.cut||car.lift>0)return false
+  if(car.cut||car.lift>0||car.speed<0||car.d<0)return false
   const lap=Math.floor(car.d/LENGTH)*LENGTH
   return pads.some(f=>car.d>=lap+f.d&&car.d<lap+f.d+f.length&&
     car.x>=f.x-f.halfWidth&&car.x<=f.x+f.halfWidth)
@@ -124,10 +128,15 @@ export function readyOnArrival(race,car,f,gap){
 export function upcoming(race){
   const p=race.player,distance=wrap(p.d)
   const candidates=[]
+  if(p.d<0||p.speed<0)return candidates
   for(const f of features){
+    if(f.d<=distance)continue
     if(f.d-distance>Math.max(100,p.speed*2.6))break
-    if(p.cut&&shortcuts.some(s=>f.d>=s.start&&f.d<s.end))continue
-    if(f.d>distance && readyOnArrival(race,p,f,f.d-distance)){
+    // A main-road pickup is not a turn instruction. Wait until the player
+    // has passed the divider before suggesting a lane on that road.
+    const fork=shortcuts.find(s=>f.d>=s.start&&f.d<s.end)
+    if(fork&&(p.cut||distance<fork.start||junction(distance)?.split))continue
+    if(!p.claimed?.has(Math.floor(p.d/LENGTH)*LENGTH+f.d) && readyOnArrival(race,p,f,f.d-distance)){
       if(candidates.length && candidates[0].d!==f.d)break
       candidates.push(f)
     }

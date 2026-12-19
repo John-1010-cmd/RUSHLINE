@@ -25,7 +25,7 @@ Download the raw [`index.html`](index.html) file and open it locally in Chrome o
 
 Choose a car with **Q / E** and press **Enter**. On the next screen, use **← / →** to choose a circuit, **V** to cycle through three views and **1 / 2 / 3** to set the AI difficulty. Press **Enter** again to race.
 
-Hold **W** to accelerate. Steer with **A / D** and brake with **S**. Hold **Space** while turning to drift, then straighten out and hit **Shift** for nitro. Press **F** to use an item and **Esc** to pause.
+Hold **W** to accelerate. Steer with **A / D** and brake with **S**. Keep braking after you stop to engage reverse, then press **W** to drive forward again. Hold **Space** while turning to drift, then straighten out and hit **Shift** for nitro. Press **F** to use an item and **Esc** to pause.
 
 **Chase the field on lap one. Chase your ghost on lap two.** Five AI drivers share the 5.31 km Azure Coast circuit with you. Race through the tunnels and across the bridge to the offshore wind farm. Once you set a lap time, a ghost replays your best run. The delta under the timer shows where you gained or lost time.
 
@@ -37,9 +37,9 @@ Night Express runs for two laps of **6.21 km** each. Stay left for the first nit
 
 ### Crimson Ridge
 
-[![Crimson Ridge at sunset, with shortcut bridges in cyan and jumps in gold](docs/crimson-ridge.jpg)](docs/crimson-ridge.jpg)
+[![The starting grid at sunset and the course layout for Crimson Ridge](docs/crimson-ridge.jpg)](docs/crimson-ridge.jpg)
 
-The main circuit runs **7.06 km** through a series of switchbacks. Take the right lane at the first fork and the left at the second. The [two bridges](docs/ridge-fork.jpg) save about 154 metres per lap, while the main road offers more pickups and boost strips. Line up before each [jump](docs/ridge-jump.jpg). Takeoff speed determines the arc, and steering returns on landing.
+The **8.40 km** main circuit links long sweepers with tight switchbacks. At each [fork](docs/ridge-fork.jpg), weigh a shorter, narrower run against the pickups and boost strips on the main road. Line up before each [jump](docs/ridge-jump.jpg) and use nitro in midair to carry more speed onto the landing straight.
 
 Rookie (新秀) preserves the original pace. Pro (职业) drivers change lanes earlier to challenge for pickups. Master (大师) drivers carry more speed into corners and use the shortcuts more often. All three circuits share a garage and difficulty setting. Each has its own race time, skill score and fastest-lap ghost.
 

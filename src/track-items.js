@@ -2,6 +2,7 @@ import * as T from 'three'
 import { at, sample, trackGap, LENGTH } from './track.js'
 import { Batch, canvasTexture, mesh, surface, unlit, matte } from './geometry.js'
 import { features, kinds, available } from './features.js'
+import {roadWidth} from './junctions.js'
 
 function gateTexture(){
   return canvasTexture(1024,184,(c,w,h)=>{
@@ -171,9 +172,10 @@ function station(root,f,sign){
   }
   // Hang the sign from the outer rail. Both sides of the lane remain driveable.
   const s=Math.sign(f.x)
-  b.block(at(q,8.63*s,2.48),.45,5.34,.52,0x152d43,q.yaw)
-  b.block(at(q,8.63*s,2.62),.5,2.78,.56,0x00bde5,q.yaw)
-  b.block(at(q,(8.63*s+f.x)/2,4.7),8.63-Math.abs(f.x)+.38,.47,.54,0x192e41,q.yaw)
+  const post=roadWidth(false)+.71
+  b.block(at(q,post*s,2.48),.45,5.34,.52,0x152d43,q.yaw)
+  b.block(at(q,post*s,2.62),.5,2.78,.56,0x00bde5,q.yaw)
+  b.block(at(q,(post*s+f.x)/2,4.7),post-Math.abs(f.x)+.38,.47,.54,0x192e41,q.yaw)
   b.block(at(q,f.x,4.32),f.halfWidth*2+.46,1.05,.42,0x0b2636,q.yaw)
   b.finish(root,matte(0xffffff,{vertexColors:true,side:T.DoubleSide}))
   const screen=mesh(root,new T.PlaneGeometry(f.halfWidth*2+.45,1.04),sign)
@@ -216,15 +218,15 @@ export function buildItems(scene){
       const delta=trackGap(d,f.d)
       const lap=Math.round((d+delta-f.d)/LENGTH)
       group.visible=race.mode!=='menu' && lap>=0 && delta<235 && delta>-(f.length+14) &&
-        available(race,f)
+        available(race,f)&&!race.player.claimed?.has(lap*LENGTH+f.d)
       if(!group.visible || !icon)continue
       const wave=Math.sin(t*3.4+f.d)
       icon.position.y=1.67+wave*.15
       // Linger on each face and pass quickly through the thin side view.
-      const spin=t*1.87+f.index*.64
+      const spin=t*1.87
       icon.rotation.y=spin-.36*Math.sin(2*spin)
       ring.scale.setScalar(1+.055*wave)
-      halo.rotation.y=-t*1.33+f.index
+      halo.rotation.y=-t*1.33
       halo.material.opacity=.38+.07*wave
     }
   }

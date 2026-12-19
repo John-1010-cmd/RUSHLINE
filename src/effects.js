@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { V, unlit, mesh } from './geometry.js'
-import { at, sample, clamp, trackGap } from './track.js'
+import { at, sample, clamp, trackGap, routeScale } from './track.js'
 import { kinds } from './features.js'
 import { makeItemEffects } from './item-effects.js'
 
@@ -34,7 +34,7 @@ function makeTracks(scene){
     const next={d:p.d,edges:[]}
     for(const s of [-1,1]){
       const center=s*p.spec.halfWidth*.866
-      const road=sample(p.d-half*cos-center*sin,p.cut)
+      const road=sample(p.d-(half*cos+center*sin)/routeScale(p.d,p.cut),p.cut)
       const x=p.x-half*sin+center*cos
       const edge=[at(road,x-.121,.049),at(road,x+.121,.049)]
       if(previous && p.d-previous.d<12){

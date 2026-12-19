@@ -4,7 +4,7 @@ import {Group,Matrix4,Vector3} from 'three'
 import {buildItems} from '../src/track-items.js'
 import {makeEffects} from '../src/effects.js'
 import {features,kinds,selectCourse} from '../src/features.js'
-import {sample,shortcuts,jumps} from '../src/track.js'
+import {at,sample,shortcuts,jumps} from '../src/track.js'
 import {makePlayer} from '../src/driving.js'
 import {cars} from '../src/garage.js'
 
@@ -37,6 +37,10 @@ test('solid pickup icons turn continuously with readable back faces, hide and re
       const last=icon.rotation.y
       draw(race,i/10)
       assert.ok(icon.rotation.y>last)
+      const sibling=features.find(s=>s!==f&&s.d===f.d)
+      const other=scene.children[sibling.index].children
+      assert.equal(other[0].rotation.y,icon.rotation.y)
+      assert.equal(other[3].rotation.y,halo.rotation.y)
     }
     assert.ok(icon.rotation.y-angle>2*Math.PI)
     assert.ok(halo.rotation.y!==glow&&halo.material.opacity<.5)
@@ -63,7 +67,10 @@ test('skid marks stay on the shortcut and stop in mid-air, item effects follow t
   draw(race,.016,{},false)
   const [tracks,rings]=scene.children
   assert.equal(tracks.geometry.drawRange.count,12)
-  assert.ok(Math.abs(tracks.geometry.attributes.position.getZ(0)-sample(p.d,true).z)<1.5)
+  const frame=sample(p.d-2,true)
+  const expected=at(frame,-p.spec.halfWidth*.866-.121,.049,-p.spec.wheelbase*.5)
+  const tyre=new Vector3().fromBufferAttribute(tracks.geometry.attributes.position,0)
+  assert.ok(tyre.distanceTo(expected)<.08)
   Object.assign(p,{d:jumps[0]+42,lift:2.7,cut:false,action:{kind:'wave',time:5}})
   draw(race,.016,{},false)
   p.d+=2

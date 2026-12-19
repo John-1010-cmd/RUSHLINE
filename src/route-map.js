@@ -13,15 +13,16 @@ export function routeMap(ctx,preview=false){
   ctx.clearRect(0,0,w,h)
   ctx.save()
   ctx.lineCap=ctx.lineJoin='round'
-  const draw=(points,color,closed)=>{
-    ctx.beginPath()
-    for(const p of points)ctx.lineTo(...coords(p))
-    if(closed)ctx.closePath()
-    ctx.strokeStyle='#08182ce0';ctx.lineWidth=preview?24:22;ctx.stroke()
-    ctx.strokeStyle=color;ctx.lineWidth=preview?11:9;ctx.stroke()
+  ctx.beginPath()
+  for(const p of points)ctx.lineTo(...coords(p))
+  ctx.closePath()
+  for(const {start,end} of shortcuts){
+    ctx.moveTo(...coords(sample(start)))
+    for(let d=start;d<end;d+=5)ctx.lineTo(...coords(sample(d,true)))
+    ctx.lineTo(...coords(sample(end)))
   }
-  draw(points,'#f4faff',true)
-  for(const cut of shortcuts)draw([sample(cut.start),sample(cut.end)],'#50ecfa',false)
+  ctx.strokeStyle='#08182ce0';ctx.lineWidth=preview?24:22;ctx.stroke()
+  ctx.strokeStyle='#f4faff';ctx.lineWidth=preview?11:9;ctx.stroke()
   for(const lip of jumps){
     const q=sample(lip)
     ctx.save()

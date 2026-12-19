@@ -117,14 +117,15 @@ export class Sound {
       const notes=p.action.kind==='pulse'?[523,830,1244]:[330,494,659]
       notes.forEach((hz,i)=>this.beep(hz,i*.042,.32,.23))
     }
-    const pitch=(34+(p.speed-[0,0,9,20,32,45,58][gear])*3.8+(input.gas?10:0)+(thrust?15:0))*p.spec.pitch
+    const speed=Math.abs(p.speed)
+    const pitch=(34+(speed-[0,0,9,20,32,45,58][gear])*3.8+(input.gas?10:0)+(thrust?15:0))*p.spec.pitch
     this.tones.forEach((osc,i)=>tune(osc.frequency,pitch*[1,2.015,.499][i]))
     tune(this.motor.filter.frequency,230+pitch*3.5+(input.gas?120:0))
     tune(this.motor.level,running?(input.gas?.32:.16):grid?.105:0)
-    tune(this.air.level,running?(p.speed*.0036+(thrust?.42:0)):0)
+    tune(this.air.level,running?(speed*.0036+(thrust?.42:0)):0)
     tune(this.slip.level,running&&p.drift?.31:0)
-    tune(this.slip.filter.frequency,1100+Math.sin(race.time*6.1)*77+10*p.speed)
-    tune(this.scrape.level,running&&p.scrape?Math.min(.42,p.speed*.009):0,.026)
+    tune(this.slip.filter.frequency,1100+Math.sin(race.time*6.1)*77+10*speed)
+    tune(this.scrape.level,running&&p.scrape?Math.min(.42,speed*.009):0,.026)
     if(running&&race.impact&&this.lastHit!==race.impact){
       this.lastHit=race.impact
       if(race.time-race.impact.time<.3)this.strike(race.impact)

@@ -1,4 +1,4 @@
-import {course,courses,LENGTH,LAPS,shortcuts} from './track.js'
+import {course,courses,LENGTH,LAPS,jumps} from './track.js'
 import {selectCourse} from './features.js'
 import {routeMap} from './route-map.js'
 import {difficulties} from './difficulty.js'
@@ -24,11 +24,11 @@ const scouting={
     ],
   },
   ridge:{
-    story:'连续弯道穿过赤岩峡谷。两条近道先右后左，主路补给更丰富。上飞坡前摆正车头，直线冲顶。',
+    story:'长弧尽头，连续发夹弯紧贴岩壁。对准飞坡，腾空后点燃氮气，飞越峡谷。',
     shots:[
       ['峡谷发车区',12,[4,3,-14],[-2,2,16],57],
-      ['近道分岔',940,[19,53,-85],[14,0,45],55],
-      ['飞坡',2690,[4,3,-14],[-1,3,16],53],
+      ['红岩回旋',2060,[-8,52,-63],[40,0,35],58],
+      ['飞坡',3205,[3,3,-14],[-1,3,16],53],
     ],
   },
 }
@@ -115,7 +115,7 @@ export function selection(race,scene,shop,prefs,updateHUD){
     $('length').textContent=(LENGTH/1000).toFixed(2)+' KM'
     $('routePlan').setAttribute('aria-label',course.name+'路线图')
     routeMap($('routePlan').getContext('2d'),true)
-    $('routeKey').hidden=!shortcuts.length
+    $('routeKey').hidden=!jumps.length
     tracks.forEach((el,i)=>el.setAttribute('aria-pressed',courses[i]===course))
   }
   $('laps').textContent=LAPS

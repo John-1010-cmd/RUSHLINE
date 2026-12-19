@@ -1,4 +1,5 @@
 import { CatmullRomCurve3, Vector3 } from 'three'
+import { ridge, lips, spurs } from './ridge-layout.js'
 
 // The racing line is parametrised in metres. Positive offsets are to the driver's right.
 const controls = [
@@ -28,32 +29,13 @@ const expressway=[
   [-117,19,706],[-44,17,557],[111,16,480],[171,17,375],
   [139,18,282],[26,20,176],
 ]
-// The two pairs of junctions sit on level terrain and share the tangent of
-// their approach. Between each pair the main road wraps around a sandstone fin.
-const ridge=[
-  [0,30,0],[0,30,-164],[67,34,-266],[50,40,-374],[-46,46,-461],
-  [-40,49,-562],[55,51,-652],[147,51,-630],[225,51,-649],
-  [305,51,-709],[393,51,-761],[490,51,-760],[576,51,-706],[664,51,-651],
-  [755,51,-630],[858,51,-654],[962,55,-682],[1070,63,-673],
-  [1110,70,-590],[1050,74,-505],[938,76,-476],[881,77,-399],
-  [925,78,-309],[1030,78,-255],[1084,78,-155],[1084,78,-70],
-  [1084,78,70],[1084,78,226],[1084,78,298],[1016,72,397],
-  [901,65,422],[814,57,501],[835,52,594],[961,48,644],
-  [995,45,755],[919,43,810],[797,43,837],[705,43,816],
-  [620,43,756],[536,43,703],[440,43,705],[364,43,756],[289,43,816],
-  [195,43,837],[93,43,814],[22,37,926],[-92,34,966],
-  [-163,31,886],[-137,29,789],[-33,28,719],[-19,28,622],
-  [-123,28,542],[-237,30,574],[-321,30,528],[-332,30,424],
-  [-332,30,320],[-332,30,184],[-332,30,76],[-332,30,-13],
-  [-265,30,-97],[-183,30,-55],[-164,30,75],[-83,30,148],[0,30,99],
-]
 export const courses=[
   {id:'coast',name:'蔚蓝海岸',title:'AZURE COAST',key:'rushline:azure-coast:5315:1',points:controls},
   {id:'night',name:'夜雨高速',title:'NIGHT EXPRESS',key:'rushline:night-express:1',points:expressway},
-  {id:'ridge',name:'赤岩峡谷',title:'CRIMSON RIDGE',key:'rushline:crimson-ridge:1',points:ridge},
+  {id:'ridge',name:'赤岩峡谷',title:'CRIMSON RIDGE',key:'rushline:crimson-ridge:2',points:ridge},
 ]
 export let course,LENGTH,shortcuts,jumps
-let N,table
+let main
 export const LAPS = 2
 export const fromFinish = metres => LENGTH-metres
 export const clamp = (x,min,max) => Math.max(min,Math.min(x,max))
@@ -72,57 +54,61 @@ export function seedRandom(seed) {
 }
 
 // Interpolate a uniform table so scenery, opponents and physics share an identical line.
-function buildTable(points){
-  const curve=new CatmullRomCurve3(points.map(p=>new Vector3(...p)),true)
-  curve.arcLengthDivisions=16000
-  const LENGTH=curve.getLength()
-  const N = Math.ceil(LENGTH*2)
-  const table = Array.from({length:N}, (_,i) => {
+function buildTable(points,closed=true){
+  const curve=new CatmullRomCurve3(points.map(p=>new Vector3(...p)),closed)
+  curve.arcLengthDivisions=points===ridge?points.length*160:16000
+  const length=curve.getLength()
+  const N = Math.ceil(length*2)
+  const table = Array.from({length:N+1}, (_,i) => {
     const v = curve.getPointAt(i/N)
     const t = curve.getTangentAt(i/N)
     const m = Math.hypot(t.x,t.z)
     return {x:v.x, y:v.y, z:v.z, tx:t.x/m, tz:t.z/m, slope:t.y/m}
   })
-  for (let i=0; i<N; i++) {
-    const a=table[(i+N-8)%N], b=table[(i+8)%N]
-    table[i].k=(a.tx*b.tz-a.tz*b.tx)/(16*LENGTH/N)
+  if(closed)table[N]=table[0]
+  for (let i=0; i<=N; i++) {
+    const a=table[closed?(i+N-8)%N:Math.max(0,i-8)]
+    const b=table[closed?(i+8)%N:Math.min(N,i+8)]
+    table[i].k=(a.tx*b.tz-a.tz*b.tx)/(16*length/N)
   }
   const shortcuts=[],jumps=[]
   if(points===ridge){
-    const atVertex=index=>curve.getLengths()[Math.round(index/points.length*curve.arcLengthDivisions)]
-    for(const [from,to,side] of [[7,14,1],[36,43,-1]]){
+    const atVertex=index=>curve.getLengths()[index*curve.arcLengthDivisions/points.length]
+    for(const {from,to,side,points:via} of spurs){
       const start=atVertex(from),end=atVertex(to)
-      const [x,y,z]=points[from],length=Math.abs(x-points[to][0])
-      shortcuts.push({start,end,side,saved:end-start-length,x,y,z,tx:Math.sign(points[to][0]-x)})
+      const branch=buildTable([points[from],...via,points[to]],false)
+      const [x,y,z]=points[from]
+      shortcuts.push({start,end,side,saved:end-start-branch.length,branch,x,y,z,tx:Math.sign(points[to][0]-x)})
     }
-    jumps.push(atVertex(25),atVertex(55))
+    jumps.push(...lips.map(atVertex))
   }
-  return {LENGTH,table,shortcuts,jumps}
+  return {length,N,table,shortcuts,jumps}
 }
 const routes=new Map()
 export function setRoute(id){
   course=courses.find(c=>c.id===id)||courses[0]
   if(!routes.has(course))routes.set(course,buildTable(course.points))
-  const route=routes.get(course)
-  LENGTH=route.LENGTH
-  shortcuts=route.shortcuts
-  jumps=route.jumps
-  table=route.table
-  N=table.length
+  main=routes.get(course)
+  LENGTH=main.length
+  shortcuts=main.shortcuts
+  jumps=main.jumps
 }
 setRoute('coast')
 function crossing(d){
   return shortcuts.find(f=>d>=f.start&&d<f.end)
 }
-// Timing, ranking and lap recording all use distance on the main road. The
-// derivative of the shortcut remap converts real metres to course progress.
+// At both junctions equal progress must mean equal physical metres, so a
+// driver can freely cross the seam. Compress only the interior of each spur.
+const overlap=75
+const interior=f=>f.end-f.start-2*overlap
+const fraction=(f,d)=>clamp((d-f.start-overlap)/interior(f),0,1)
 export function routeScale(d,cut){
   if(!cut)return 1
   d=wrap(d)
   const f=crossing(d)
   if(!f)return 1
-  const u=(d-f.start)/(f.end-f.start)
-  return 1-f.saved*6*u*(1-u)/(f.end-f.start)
+  const u=fraction(f,d)
+  return 1-f.saved*6*u*(1-u)/interior(f)
 }
 export function sameRoad(a,b){
   if(!!a.cut===!!b.cut)return true
@@ -132,16 +118,15 @@ export function sameRoad(a,b){
 export const rampLength=32,rampSlope=.17
 export function sample(d,cut=false) {
   d=wrap(d)
-  if(cut){
-    const f=crossing(d)
-    if(f){
-      const u=(d-f.start)/(f.end-f.start)
-      const along=d-f.start-f.saved*u*u*(3-2*u)
-      return {x:f.x+f.tx*along,y:f.y,z:f.z,tx:f.tx,tz:0,yaw:-f.tx*Math.PI/2,slope:0,k:0}
-    }
+  const f=cut&&crossing(d)
+  const {table,N,length}=f?f.branch:main
+  let along=d
+  if(f){
+    const u=fraction(f,d)
+    along=d-f.start-f.saved*u*u*(3-2*u)
   }
-  const v=d*N/LENGTH, i=Math.floor(v), t=v-i
-  const a=table[i%N], b=table[(i+1)%N]
+  const v=along*N/length, i=Math.min(N-1,Math.floor(v)), t=v-i
+  const a=table[i], b=table[i+1]
   const tx=lerp(a.tx,b.tx,t), tz=lerp(a.tz,b.tz,t)
   let y=lerp(a.y,b.y,t),slope=lerp(a.slope,b.slope,t)
   for(const lip of jumps){

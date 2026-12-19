@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {at,sample,wrap,clamp} from './track.js'
+import {at,sample,trackGap,clamp} from './track.js'
 import {mesh,unlit} from './geometry.js'
 import {cars} from './garage.js'
 import {kinds} from './features.js'
@@ -60,7 +60,7 @@ export function makeGhost(scene,bots){
     if(active)active.root.visible=false
     const ghost=race.ghost
     if(!ghost||ghost.finished||!race.ghostEnabled||race.mode==='menu'||race.mode==='finish')return
-    const d=ghost.d-wrap(race.player.d)
+    const d=trackGap(race.player.d,ghost.d)
     if(d< -7||d>145)return
     const alpha=clamp((Math.hypot(d,ghost.x-race.player.x)-1.7)/3,0,1)
     if(!alpha)return
