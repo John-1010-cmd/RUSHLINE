@@ -1,6 +1,6 @@
 import { createScene } from './scene.js'
 import { Race } from './race.js'
-import { course,courses,LENGTH,LAPS } from './track.js'
+import { selection } from './selection.js'
 import { selectCourse } from './features.js'
 import { controls } from './controls.js'
 import { makeHUD, gearFor } from './hud.js'
@@ -30,33 +30,8 @@ async function run(){
   let hud=makeHUD()
   const sound=new Sound()
   const shop=workshop(race,scene,prefs)
-  const ui=controls(race,input,sound,shop,prefs,{mobile,scene,guard})
-  function courseInfo(){
-    document.body.dataset.course=course.id
-    $('courseName').textContent=course.name
-    $('courseTitle').textContent=course.title
-    $('world').setAttribute('aria-label','RUSHLINE '+course.name+'赛道')
-    $('switchTrack').title='切换到'+courses.find(c=>c!==course).name+' (H)'
-    $('length').textContent=(LENGTH/1000).toFixed(2)+' KM'
-  }
-  function switchTrack(){
-    if(race.mode!=='menu'||guard.blocked||$('panel').open||scene.view.tuning||scene.view.expanded)return
-    $('switchTrack').blur()
-    selectCourse(courses.find(c=>c!==course).id)
-    race.records=prefs.records
-    race.reset()
-    race.mode='menu'
-    scene.changeCourse()
-    hud=makeHUD()
-    courseInfo()
-    const url=new URL(location.href)
-    url.searchParams.set('track',course.id)
-    try{history.replaceState(null,'',url)}catch{}
-  }
-  courseInfo()
-  $('switchTrack').onclick=switchTrack
-  $('laps').textContent=LAPS
-  $('totalLap').textContent='/ '+LAPS
+  const tracks=selection(race,scene,shop,prefs,()=>{hud=makeHUD()})
+  const ui=controls(race,input,sound,shop,prefs,{mobile,scene,guard,tracks})
   $('menu').hidden=false
   $('actions').hidden=false
   $('splash').hidden=true

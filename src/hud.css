@@ -57,13 +57,11 @@ h2{font-size:clamp(32px,3.32vw,54px);margin:.32em 0 .5em}
   .details span{gap:.26em;padding:0 .58em}
   #brand{font-size:24px}
   #actions button{height:33px;font-size:14px}
-  #start{margin-top:5.4vh}
   #colors button{width:19px}
 }
 @media (max-height:540px) and (orientation:landscape) {
   :root{--row:4.6vh}
   #menu .intro{top:49.5%}
-  #start{margin-top:7.2vh;height:44px;width:181px;font-size:17px}
   #brand{font-size:24px;height:30px}
   #actions button{height:32px}
   .details{font-size:12px}
@@ -91,19 +89,6 @@ h2{font-size:clamp(32px,3.32vw,54px);margin:.32em 0 .5em}
 }
 
 /* The selector stays in the menu's left rail, leaving the actual car unobstructed. */
-#garage,#start{width:clamp(244px,min(21.8vw,40vh),390px)}
-#garage{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:clamp(22px,4.85vh,68px);margin-left:.39em}
-#garage button{width:clamp(35px,2.84vw,58px);aspect-ratio:1;background:#11294182;border:1px solid #fff6;border-radius:50%;display:grid;place-items:center;font-size:clamp(14px,1.25vw,24px);transition:background .18s}
-#prevCar svg{transform:rotate(180deg)}
-#garage button:hover{background:var(--accent)}
-#selection{font-size:clamp(17px,1.58vw,31px);line-height:1.18;text-shadow:0 1px 5px #061224,0 1px 12px #081526}
-#garage{position:relative;isolation:isolate}
-#garage:before{content:"";position:absolute;inset:-.69em -1.3em;background:linear-gradient(90deg,transparent,#0715298c 25%,#0715298c 75%,transparent);border-radius:28px;mask:linear-gradient(transparent,#000 22%,#000 85%,transparent);z-index:-1}
-#selection>div{display:flex;justify-content:center;align-items:center;gap:.51em;white-space:nowrap}
-#modelName{font-style:italic;font-weight:900}
-#modelRole{font-size:.58em;font-weight:700;background:#10283b9e;color:#ffe2cd;letter-spacing:.09em;border:1px solid #ffc89c80;padding:.16em .36em;border-radius:4px}
-#stats{font-weight:500;font-size:clamp(11px,.88vw,19px);margin-top:.55em;color:#f3f8ff;letter-spacing:.012em;white-space:pre!important}
-#start{margin-top:clamp(20px,3.5vh,56px)}
 #modeToast{position:absolute;right:var(--gutter);top:calc(var(--row) + 63px);border-radius:8px;padding:.6em 1em;background:#0f1f36c4;font-size:14px;font-weight:600;pointer-events:none}
 #motion[aria-pressed=true]{background:#12354d94}
 #approach,#buffs{position:absolute;display:flex;align-items:center;font-size:clamp(13px,1.13vw,24px);font-weight:700}
@@ -136,33 +121,17 @@ h2{font-size:clamp(32px,3.32vw,54px);margin:.32em 0 .5em}
 .on-pad #speed{color:#ffcc73}
 .steady #streaks{animation:none;opacity:0}
 @media(max-width:1060px){
-  #garage,#start{width:222px}
-  #stats{font-size:10px}
-  #garage button{width:32px}
   #keys{gap:1.2vw}
 }
 @media(max-height:570px) and (orientation:landscape){
-  #garage,#start{width:clamp(170px,26vw,218px)}
-  #garage,#start{margin-top:4vh}
-  #garage button{width:28px}
-  #selection{font-size:15px}
-  #stats{font-size:9px}
   #approach{top:calc(var(--row) + 40px);font-size:11px}
   #buffs{bottom:auto;top:20vh;left:var(--gutter);font-size:11px}
   #modeToast{top:auto;bottom:12vh}
   #notice{font-size:13px}
   .legend{gap:5px;margin-top:8px;grid-template-columns:1fr 1fr}
   .legend span,.legend em{font-size:11px}
-  #stats{margin-top:.26em}
 }
 
-@media(min-aspect-ratio:95/100) and (max-width:740px){
-  #garage,#start{width:190px}
-  #selection{font-size:14px}
-  #stats{font-size:9px}
-  #garage button{width:26px}
-  #selection #stats{white-space:nowrap!important}
-}
 
 /* Garage tools, replay and live style scoring. */
 #menuTools{display:flex;justify-content:space-between;gap:1em;align-items:center;margin:clamp(14px,2.2vh,26px) 0 0 .42em;width:clamp(244px,min(21.8vw,40vh),390px)}

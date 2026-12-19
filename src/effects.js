@@ -24,7 +24,7 @@ function makeTracks(scene){
       return
     }
     const skid=hit && !hit.saved && hit.power>.4 && race.time-hit.time<.21
-    if(race.mode!=='race'||p.speed<10||!(p.drift||braking||skid)){
+    if(race.mode!=='race'||p.lift>0||p.speed<10||!(p.drift||braking||skid)){
       previous=null
       return
     }
@@ -34,7 +34,7 @@ function makeTracks(scene){
     const next={d:p.d,edges:[]}
     for(const s of [-1,1]){
       const center=s*p.spec.halfWidth*.866
-      const road=sample(p.d-half*cos-center*sin)
+      const road=sample(p.d-half*cos-center*sin,p.cut)
       const x=p.x-half*sin+center*cos
       const edge=[at(road,x-.121,.049),at(road,x+.121,.049)]
       if(previous && p.d-previous.d<12){
@@ -74,12 +74,12 @@ export function makeEffects(scene){
   let density=1
   function burst(p,amount,x,d,color,spread){
     amount=Math.round(amount*density)
-    const q=sample(d)
+    const q=sample(d,p.cut)
     for(let i=0;i<amount;i++){
       const o=pieces[cursor++%count]
       const angle=Math.random()*Math.PI*2
       const dx=spread?Math.sin(angle)*1.23:0
-      o.origin.copy(at(q,x+dx,spread?.65:.45,spread?Math.cos(angle)*1.9:0))
+      o.origin.copy(at(q,x+dx,(p.lift||0)+(spread?.65:.45),spread?Math.cos(angle)*1.9:0))
       const side=(spread?dx:Math.random()-.5)*(2+Math.random()*9)
       const speed=p.speed*(.33+Math.random()*.55)-Math.random()*11
       o.velocity.set(q.tx*speed-q.tz*side,Math.random()*(spread?4:8.7)+q.slope*speed,q.tz*speed+q.tx*side)

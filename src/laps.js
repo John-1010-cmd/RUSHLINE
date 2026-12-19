@@ -1,16 +1,19 @@
-import {LENGTH,clamp,lerp} from './track.js'
+import {LENGTH,clamp,lerp,jumps,shortcuts} from './track.js'
 import {cars} from './garage.js'
+import {playerWheel} from './wheel-motion.js'
 
-// Four values per sample, in deciseconds, with millisecond-accurate finish time.
-// Only completed laps are retained. The replay never joins the physical grid.
-const hz=10,stride=4,cap=hz*60*20*stride
+// Keep the four-value replay format on the original circuits. On the ridge,
+// the ghost also records the road chosen, height and pitch at 10 Hz.
+const hz=10,maxSamples=hz*60*20
+const sampleSize=()=>(jumps.length||shortcuts.length)?7:4
 export function validLap(lap){
   if(!lap||!cars[lap.model]||!Number.isInteger(lap.model)||!Number.isFinite(lap.time)||lap.time<1)return false
-  const a=lap.trace
-  if(!Array.isArray(a)||a.length>cap||a.length<8||a.length%stride||!a.every(Number.isFinite))return false
+  const a=lap.trace,stride=sampleSize()
+  if(!Array.isArray(a)||a.length>maxSamples*stride||a.length<stride*2||a.length%stride||!a.every(Number.isFinite))return false
   if(Math.abs((a.length/stride-1)/hz-lap.time)>.101||a[0]!==0||Math.abs(a.at(-stride)-LENGTH)>.1)return false
   for(let i=0;i<a.length;i+=stride){
     if((i>0&&a[i]<a[i-stride])||Math.abs(a[i+1])>9||Math.abs(a[i+2])>1||Math.abs(a[i+3])>1)return false
+    if(stride===7&&(![0,1].includes(a[i+4])||a[i+5]<0||a[i+5]>5||Math.abs(a[i+6])>1))return false
   }
   return true
 }
@@ -26,10 +29,12 @@ const quantize=(value,scale)=>Math.round(value*scale)/scale+0
 function capture(race,d){
   const p=race.player
   race.trace.push(quantize(d,100),quantize(p.x,100),
-    quantize(p.heading,1000),quantize(p.wheel,1000))
+    quantize(p.heading,1000),quantize(playerWheel(p),1000))
+  if(sampleSize()===7)race.trace.push(+p.cut,quantize(p.lift,100),quantize(p.tilt,1000))
 }
 
 export function recordStep(race,finished){
+  const stride=sampleSize(),cap=maxSamples*stride
   const elapsed=race.time-race.lapStart
   const d=race.player.d-race.laps.length*LENGTH
   if(race.trace.length<cap && (finished||elapsed*hz+1e-5>=race.trace.length/stride))
@@ -43,7 +48,7 @@ export function recordStep(race,finished){
 }
 
 export function playback(lap,t,d){
-  const a=lap.trace,last=a.length/stride-1
+  const stride=sampleSize(),a=lap.trace,last=a.length/stride-1
   const index=Math.min(Math.floor(t*hz),last-1)
   const timeAt=i=>i===last?lap.time:i/hz
   const u=clamp((t-timeAt(index))/(timeAt(index+1)-timeAt(index)),0,1)
@@ -57,5 +62,6 @@ export function playback(lap,t,d){
   const span=a[hi*stride]-a[lo*stride]
   const expected=lerp(timeAt(lo),timeAt(hi),span>0?clamp((d-a[lo*stride])/span,0,1):0)
   return {model:lap.model,d:read(0),x:read(1),heading:read(2),wheel:read(3),
+    cut:stride===7&&read(4)>=.5,lift:stride===7?read(5):0,tilt:stride===7?read(6):0,
     delta:t-expected,finished:t>=lap.time}
 }

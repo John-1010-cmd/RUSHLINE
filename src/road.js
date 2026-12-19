@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Batch, canvasTexture, V, matte, unlit, mesh } from './geometry.js'
 import { sample, seedRandom, LENGTH, at, point } from './track.js'
 
-function pavement(){
+export function pavement(){
   const rng=seedRandom(718)
   const tex=canvasTexture(768,1024,(c,w,h)=>{
     const data=c.createImageData(w,h)
@@ -106,7 +106,7 @@ function house(b,p,yaw,rng) {
     for(const z of [-1.9,1.9]) b.block(local(s*w*.5,j*3.3+1.78,z),.15,1.67,1.2,0x36727a,yaw)
   }
 }
-function chevron(b,q,side){
+export function chevron(b,q,side){
   const pos=(x,y,z=0)=>at(q,side*8.35+x,y,z)
   b.block(pos(0,1),.11,2.2,.11,0x495467,q.yaw)
   b.block(pos(0,2.29),2.32,1.85,.14,0x192330,q.yaw)
@@ -123,7 +123,7 @@ function lamp(b,q,s){
   b.block(pos(3.15,8.91),1.4,.165,.52,0x344656,q.yaw)
   b.block(pos(3.15,8.8),1.28,.08,.49,0xfaffde,q.yaw)
 }
-function banner(b,q,s,bright) {
+export function banner(b,q,s,bright) {
   const pos=(x,y,z=0)=>at(q,s*(9+x),y,z)
   b.rod(pos(0,-.5),pos(0,6.5),.066,.055,0x364b52,6)
   const fabric=bright?0xff4b1c:0x162532

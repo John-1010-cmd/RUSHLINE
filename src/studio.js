@@ -214,7 +214,7 @@ export function createStudio(renderer,view,world,camera){
     const aspect=w/h
     // Keep the turntable in the free space beside the touch controls.
     if(capture&&document.documentElement.classList.contains('mobile')){
-      const rail=document.getElementById(view.tuning?'bench':'start').getBoundingClientRect()
+      const rail=document.getElementById(view.tuning?'bench':'confirmCar').getBoundingClientRect()
       if(rail.width)view.rail=Math.min(.5,(rail.right+6)/w)
     }
     const frame=view.step(dt,aspect,car.spec.scale,panel.open)

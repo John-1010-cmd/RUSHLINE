@@ -10,6 +10,7 @@ import { exhaustJets } from './exhaust.js'
 import { headLights } from './headlights.js'
 import { tailLights } from './taillights.js'
 import { wheelBuilder } from './wheels.js'
+import { wheelMount } from './wheel-motion.js'
 import { fascia } from './grilles.js'
 import { coachwork, contour, doors } from './coachwork.js'
 import { bodywork } from './bodywork.js'
@@ -397,18 +398,13 @@ export function createCars(){
       if(detail)rim.racing=install(parts.racing)
     }
     for(const n of [-1,1])for(const z of wheelZ){
-      const steer=new T.Group()
-      root.add(steer)
-      steer.position.set(n*(z>0?.931:.894),.396,z)
-      // Cancel the body proportions outside the rolling transform so tyres
-      // remain circular at speed, including while the brake disc rotates.
-      steer.scale.set(spec.scale[1]/spec.scale[0],1,spec.scale[1]/spec.scale[2])
-      const rim={steer,n,front:z<0}
+      const rim=wheelMount(root,spec,n,z)
       mount(rim,key)
-      if(detail)rim.caliper=forged.caliper(steer,n,spec)
+      if(detail)rim.caliper=forged.caliper(rim.steer,n,spec)
       rims.push(rim)
     }
-    mesh(root,new T.PlaneGeometry(3.35,6.63),tex.ao,0,.028,0).rotation.x=-Math.PI/2
+    const contactShadow=mesh(root,new T.PlaneGeometry(3.35,6.63),tex.ao.clone(),0,.028,0)
+    contactShadow.rotation.x=-Math.PI/2
     // Attach the jets after panel deformation. Their mounts are already
     // projected through the same body form, including the outside pipes.
     const jets=exhaustJets(body,spec,form)
@@ -433,7 +429,7 @@ export function createCars(){
         mount(rim,code)
       }
     }
-    return {root,body,paint,red,rims,jets,far,spec,configure}
+    return {root,body,paint,red,rims,jets,far,spec,configure,contactShadow}
   }
   const garage=new Map()
   return {

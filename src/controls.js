@@ -3,13 +3,14 @@ import {kinds} from './features.js'
 import {useItem} from './items.js'
 import {bindTouch,driveInput} from './touch.js'
 import {bindFullscreen} from './landscape.js'
+import {difficulties} from './difficulty.js'
 const $=id=>document.getElementById(id)
 const keyMap={
   KeyW:'gas',ArrowUp:'gas',KeyS:'brake',ArrowDown:'brake',
   KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right',
   Space:'drift',ShiftLeft:'boost',ShiftRight:'boost'
 }
-export function controls(race,input,sound,shop,prefs,{mobile,scene,guard}) {
+export function controls(race,input,sound,shop,prefs,{mobile,scene,guard,tracks}) {
   const {selectCar}=shop
   const keys=new Map(),pointers=new Map(),panel=$('panel')
   const {settings}=prefs
@@ -41,6 +42,7 @@ export function controls(race,input,sound,shop,prefs,{mobile,scene,guard}) {
     if(document.activeElement instanceof HTMLButtonElement)document.activeElement.blur()
   }
   function start() {
+    tracks.close()
     shop.resetView(true)
     dismiss()
     sound.start()
@@ -120,7 +122,7 @@ export function controls(race,input,sound,shop,prefs,{mobile,scene,guard}) {
   function help(){
     const rows=mobile?
       [['左侧方向键','按住转向，滑到空隙回正'],['自动油门','松开刹车即加速'],['手动油门','按住屏幕右侧空白处加速'],['刹车 + 转向','超过 47 km/h 可漂移充能'],['氮气','按住加速']]:
-      [['选车 / 改装 / 赛道','Q、E / T / H'],['镜头 / 幽灵车','C / G'],['加速 / 刹车','W / S  ·  ↑ / ↓'],['向左 / 向右','A / D  ·  ← / →'],['漂移','Space + 转向'],['氮气加速','Shift'],['暂停 / 重新开始','Esc / R']]
+      [['切换赛车或赛道','Q / E · Enter 确认'],['改装 / 选图','T / H'],['赛道视角 / 难度','V / 1、2、3'],['镜头 / 幽灵车','C / G'],['加速 / 刹车','W / S  ·  ↑ / ↓'],['向左 / 向右','A / D  ·  ← / →'],['漂移','Space + 转向'],['氮气加速','Shift'],['暂停 / 重新开始','Esc / R']]
     rows.unshift(['转台 / 放大查看',mobile?'拖动 / 双指缩放':'拖动 / 滚轮 · V'])
     rows.push(['使用攻击道具',mobile?'点道具图标':'F 或点击道具'],['背景音乐',mobile?'点音符键，暂停可调音量':'M · 暂停可调音量'])
     show('help','CONTROLS','驾驶操作',rows,
@@ -146,7 +148,7 @@ export function controls(race,input,sound,shop,prefs,{mobile,scene,guard}) {
   function pause(){
     if(!['race','countdown'].includes(race.mode))return
     freezeRace()
-    show('paused','PAUSED','比赛暂停',[
+    show('paused',course.name+' · '+difficulties[race.difficulty].name,'比赛暂停',[
       ['当前排名',race.place+' / 6'],['比赛用时',timeString(race.time)],
     ],mobile?'':'弯道里按住漂移并转向可补充氮气。',[
       ['继续比赛',resume],['重新开始',start],['返回主界面',back]
@@ -174,6 +176,12 @@ export function controls(race,input,sound,shop,prefs,{mobile,scene,guard}) {
   $('start').onclick=start
   $('prevCar').onclick=()=>selectCar(-1)
   $('nextCar').onclick=()=>selectCar(1)
+  // A pointer selection shouldn't turn the next Enter into another click.
+  // Tab navigation still activates the focused button as usual.
+  $('menu').addEventListener('click',e=>{
+    const button=e.target.closest('button')
+    if(e.detail&&button===document.activeElement)button.blur()
+  })
   $('pauseGame').onclick=pause
   $('useItem').onclick=()=>{useItem(race);$('useItem').blur()}
   $('help').onclick=help
@@ -329,6 +337,7 @@ export function controls(race,input,sound,shop,prefs,{mobile,scene,guard}) {
     }
     if(key==='KeyM'){if(!e.repeat)$('music').click();return}
     if(shop.keyboard(e))return
+    if(race.mode==='menu'&&tracks.keyboard(e))return
     if(key==='KeyF'&&race.mode==='race'){
       e.preventDefault()
       if(!e.repeat)useItem(race)
@@ -350,15 +359,17 @@ export function controls(race,input,sound,shop,prefs,{mobile,scene,guard}) {
     }
     if(race.mode==='menu'){
       if(e.repeat)return
-      if(key==='KeyH'){$('switchTrack').click();return}
       if(key==='KeyT'){shop.open();return}
       if(key==='KeyE'||key==='KeyQ'){
         selectCar(key==='KeyE'?1:-1)
+        if(document.activeElement instanceof HTMLButtonElement)$('confirmCar').focus({preventScroll:true})
         return
       }
       if(['Enter','Space'].includes(key)&&document.activeElement instanceof HTMLButtonElement)return
       if(!['Enter','KeyW','ArrowUp','Space'].includes(key))return
-      e.preventDefault();start()
+      e.preventDefault()
+      if($('tracks').hidden){tracks.open();return}
+      start()
     }
     if(keyMap[key]){
       e.preventDefault()

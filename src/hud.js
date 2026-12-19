@@ -1,4 +1,5 @@
-import {sample, timeString, LENGTH, LAPS, wrap} from './track.js'
+import {sample, timeString, LAPS, wrap, shortcuts, jumps} from './track.js'
+import {routeMap} from './route-map.js'
 import {features, kinds, upcoming, available, isAttack, refillIn} from './features.js'
 import {targets} from './items.js'
 const $=id=>document.getElementById(id)
@@ -8,23 +9,10 @@ export function gearFor(speed){
 }
 export function makeHUD(){
   const canvas=$('map'), c=canvas.getContext('2d')
-  const route=new Path2D()
-  let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity
-  for(let d=0;d<LENGTH;d+=10){
-    const {x,z}=sample(d)
-    left=Math.min(left,x);right=Math.max(right,x)
-    top=Math.min(top,z);bottom=Math.max(bottom,z)
-  }
-  const scale=Math.min(488/(right-left),366/(bottom-top))
-  const coords=q=>[270+(q.x-(left+right)/2)*scale,210+(q.z-(top+bottom)/2)*scale]
-  for(let d=0;d<LENGTH;d+=5)route.lineTo(...coords(sample(d)))
-  route.closePath()
   const base=document.createElement('canvas')
   base.width=canvas.width;base.height=canvas.height
   const ctx=base.getContext('2d')
-  ctx.lineCap=ctx.lineJoin='round'
-  ctx.strokeStyle='#0a192bb8';ctx.lineWidth=22;ctx.stroke(route)
-  ctx.strokeStyle='#ffffffdc';ctx.lineWidth=9;ctx.stroke(route)
+  const coords=routeMap(ctx)
   for(const f of features){
     if(f.kind==='pad'){
       ctx.strokeStyle=kinds.pad.color;ctx.lineWidth=11
@@ -32,14 +20,8 @@ export function makeHUD(){
       for(let j=0;j<=f.length;j+=3)ctx.lineTo(...coords(sample(f.d+j)))
       ctx.stroke()
     }
-
   }
-  ctx.save()
-  ctx.translate(...coords(sample(0)))
-  for(let x=-2;x<2;x++)for(let y=-1;y<1;y++){
-    ctx.fillStyle=(x+y)%2?'#111e2f':'#fff';ctx.fillRect(x*8,y*8,8,8)
-  }
-  ctx.restore()
+  const driverCoords=car=>coords(sample(car.d,car.cut))
   function map(race,locked) {
     c.clearRect(0,0,540,420);c.drawImage(base,0,0)
     for(const f of features){
@@ -49,10 +31,10 @@ export function makeHUD(){
     }
     if(race.ghostEnabled&&race.ghost&&!race.ghost.finished){
       c.strokeStyle='#6ffaff';c.lineWidth=6
-      c.beginPath();c.arc(...coords(sample(race.ghost.d)),16,0,Math.PI*2);c.stroke()
+      c.beginPath();c.arc(...driverCoords(race.ghost),16,0,Math.PI*2);c.stroke()
     }
     for(const b of race.bots){
-      const xy=coords(sample(b.d))
+      const xy=driverCoords(b)
       c.fillStyle='#f8fbff';c.strokeStyle='#132034';c.lineWidth=4
       c.beginPath();c.arc(...xy,9,0,Math.PI*2);c.fill();c.stroke()
     }
@@ -61,7 +43,7 @@ export function makeHUD(){
     const recent=action?.kind==='pulse'&&race.time-action.time<1
     const target=locked||(recent&&race.drivers[action.target])
     if(target&&!target.finish){
-      const xy=coords(sample(target.d))
+      const xy=driverCoords(target)
       const tint=(!locked&&action.blocked?kinds.shield:kinds.pulse).color
       c.beginPath();c.arc(...xy,17,0,Math.PI*2)
       c.strokeStyle='#0a172c';c.lineWidth=10;c.stroke()
@@ -69,7 +51,7 @@ export function makeHUD(){
       c.beginPath();c.arc(...xy,8,0,Math.PI*2)
       c.fillStyle=locked?'#fff':tint;c.fill()
     }
-    const q=sample(race.player.d)
+    const q=sample(race.player.d,race.player.cut)
     c.save()
     c.translate(...coords(q));c.rotate(-q.yaw+race.player.heading)
     c.fillStyle='#ff552a';c.strokeStyle='#fff';c.lineWidth=4.5;c.lineJoin='round'
@@ -78,6 +60,17 @@ export function makeHUD(){
   }
   let lastBar=-1,previous
   function routeHint(race){
+    const d=wrap(race.player.d)
+    const fork=shortcuts.find(f=>f.start>d&&f.start-d<145)
+    const ramp=jumps.find(lip=>lip>d&&lip-d<115)
+    if(fork||ramp){
+      $('approach').hidden=race.mode!=='race'
+      const side=fork?.side===1?'靠右 ↗':'↖ 靠左'
+      write('choices',fork?side+' 进入近道':'飞坡 · 保持直线')
+      write('meters',Math.ceil(((fork?.start??ramp)-d)/5)*5+' m')
+      previous=null
+      return
+    }
     const candidates=upcoming(race),first=candidates[0]
     const dist=first?first.d-wrap(race.player.d):0
     $('approach').hidden=!first||dist<5||race.mode!=='race'||race.time<.8
@@ -194,6 +187,8 @@ export function makeHUD(){
       note=isAttack(prize.kind)?kinds[prize.kind].name+'就绪':{nitro:'氮气已补满',shield:'护盾就绪',grip:'抓地力增强'}[prize.kind]
       tint=kinds[prize.kind].color
     }
+    else if(p.lift>0){note='腾空';tint='#ffcb64'}
+    else if(p.cut){note='近道';tint='#50ecfa'}
     else if(pad){note='加速带';tint='#ffbf44'}
     else if(p.boost)note='氮气加速'
     else if(p.drift)note='漂移充能'

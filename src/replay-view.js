@@ -3,6 +3,7 @@ import {at,sample,wrap,clamp} from './track.js'
 import {mesh,unlit} from './geometry.js'
 import {cars} from './garage.js'
 import {kinds} from './features.js'
+import {poseWheels,wheelMount} from './wheel-motion.js'
 
 export function makeGhost(scene,bots){
   const bodies=new Map()
@@ -34,8 +35,14 @@ export function makeGhost(scene,bots){
     const root=new T.Group()
     root.scale.copy(source.root.scale)
     const body=source.body.clone()
+    body.rotation.set(0,0,0)
     root.add(body)
-    for(const rim of source.rims)root.add(rim.steer.clone())
+    const rims=source.rims.map(({n,hub,wheel})=>{
+      const rim=wheelMount(root,model,n,hub.position.z)
+      rim.wheel=wheel.clone()
+      rim.steer.add(rim.wheel)
+      return rim
+    })
     root.traverse(m=>{
       m.visible=true
       if(!m.isMesh)return
@@ -45,11 +52,12 @@ export function makeGhost(scene,bots){
       m.renderOrder=4
     })
     scene.add(root)
-    bodies.set(model,root)
-    return root
+    const car={root,rims,spec:model}
+    bodies.set(model,car)
+    return car
   }
   return race=>{
-    if(active)active.visible=false
+    if(active)active.root.visible=false
     const ghost=race.ghost
     if(!ghost||ghost.finished||!race.ghostEnabled||race.mode==='menu'||race.mode==='finish')return
     const d=ghost.d-wrap(race.player.d)
@@ -58,12 +66,12 @@ export function makeGhost(scene,bots){
     if(!alpha)return
     const model=cars[ghost.model]
     active=bodies.get(model)||build(model)
-    active.visible=true
+    active.root.visible=true
     material.uniforms.fade.value=alpha*clamp((145-d)/48,0,1)
-    const q=sample(ghost.d)
-    active.position.copy(at(q,ghost.x,.088))
-    active.rotation.set(Math.atan(q.slope),q.yaw-ghost.heading,0,'YXZ')
-    for(const rim of active.children.slice(1))if(rim.position.z<0)rim.rotation.y=-ghost.wheel
+    const q=sample(ghost.d,ghost.cut)
+    active.root.position.copy(at(q,ghost.x,.088+(ghost.lift||0)))
+    active.root.rotation.set(Math.atan(q.slope)+(ghost.tilt||0),q.yaw-ghost.heading,0,'YXZ')
+    poseWheels(active,ghost.wheel,ghost.d)
   }
 }
 

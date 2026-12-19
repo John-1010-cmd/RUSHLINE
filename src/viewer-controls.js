@@ -5,7 +5,7 @@ export function viewerControls(race,view,selectCar){
   const preview=$('preview'),spin=$('spin')
   const shots=[...document.querySelectorAll('[data-shot]')]
   const blocked=el=>el.closest('button,#bench,#colors,#viewerTools,#shotList,#keys')
-  const active=()=>race.mode==='menu'&&!$('panel').open&&!$('landscape').open
+  const active=()=>race.mode==='menu'&&!menu.hidden&&!$('panel').open&&!$('landscape').open
   let lastUI=''
   function sync(){
     const state=[view.expanded,view.auto,view.goal.zoom,view.shot].join('/')
@@ -26,7 +26,7 @@ export function viewerControls(race,view,selectCar){
     menu.classList.remove('dragging')
     view.reset(immediate)
     sync()
-    if(wasExpanded&&!immediate)preview.focus({preventScroll:true})
+    if(wasExpanded&&!immediate)$('confirmCar').focus({preventScroll:true})
   }
   function show(key){
     const entering=!view.expanded

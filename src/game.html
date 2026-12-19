@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>RUSHLINE</title>
   <meta name="application-name" content="RUSHLINE">
-  <meta name="description" content="RUSHLINE 是一款可离线游玩的 3D 街机赛车游戏。在蔚蓝海岸与夜雨高速挑战五名 AI 车手，漂移积攒氮气，追赶自己的最快圈。">
+  <meta name="description" content="RUSHLINE 是一款可离线游玩的 3D 街机赛车游戏。在蔚蓝海岸、夜雨高速和赤岩峡谷挑战五名 AI 车手，漂移积攒氮气，追赶自己的最快圈。">
   <link rel="icon" type="image/svg+xml" href="./mark.svg">
   <style>/* STYLE */</style>
 </head>
@@ -60,30 +60,20 @@
     <h1 id="brand">
       <img src="./mark.svg" alt="">RUSHLINE
     </h1>
-    <section id="designProfile" aria-label="车型设计特色" aria-live="polite" aria-atomic="true">
-      <div><h2 id="designTitle"></h2><span id="designCategory" lang="en" aria-hidden="true"></span></div>
-      <p id="designSlogan"></p>
-    </section>
-    <section class="intro">
-      <div class="courseHeading">
-        <div class="eyebrow"><i></i><span id="courseTitle">AZURE COAST</span></div>
-        <button id="switchTrack" aria-keyshortcuts="H"><svg viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></svg>切换赛道</button>
+    <section class="intro" aria-label="选择赛车">
+      <div id="designProfile" aria-live="polite" aria-atomic="true">
+        <div class="eyebrow"><i></i><span id="designCategory" lang="en"></span></div>
+        <h2 id="modelName"></h2>
+        <div class="carTraits"><strong id="designTitle"></strong><span id="modelRole"></span></div>
+        <p id="designSlogan"></p>
       </div>
-      <h2 class="track-name" id="courseName" aria-live="polite">蔚蓝海岸</h2>
-      <div class="details">
-        <span><svg><use href="#road"/></svg><strong id="length"></strong></span>
-        <span><svg><use href="#flag"/></svg><b id="laps"></b>圈</span>
-        <span><svg><use href="#users"/></svg><b>6</b>人竞速</span>
-      </div>
+      <div id="stats" aria-label="性能参数"></div>
       <div id="garage" role="group" aria-label="选择赛车">
         <button id="prevCar" title="上一辆 (Q)" aria-label="上一辆"><svg><use href="#arrow"/></svg></button>
-        <div id="selection" aria-live="polite">
-          <div><b id="modelName"></b><span id="modelRole"></span></div>
-          <div id="stats"></div>
-        </div>
+        <div id="lineup"></div>
         <button id="nextCar" title="下一辆 (E)" aria-label="下一辆"><svg><use href="#arrow"/></svg></button>
       </div>
-      <button class="primary" id="start"><span>开始比赛</span><svg viewBox="0 0 32 24"><use href="#next"/></svg></button>
+      <button class="primary" id="confirmCar" title="确认选车，选择赛道 (Enter)"><span>确认选车</span><svg viewBox="0 0 32 24"><use href="#next"/></svg></button>
       <div id="menuTools">
         <button id="customize" title="改装车库 (T)"><svg><use href="#wrench"/></svg>改装车库</button>
         <button id="records"><svg><use href="#cup"/></svg>个人纪录</button>
@@ -137,6 +127,38 @@
     </div>
     <div id="colors" role="group" aria-label="车身颜色"><span>车身颜色</span></div>
   </main>
+  <section id="tracks" aria-label="选择赛道" hidden>
+    <button id="backToCars" title="返回选车 (Esc)"><svg><use href="#arrow"/></svg>返回选车<span></span></button>
+    <section class="courseInfo">
+      <div id="courseText" aria-live="polite" aria-atomic="true">
+        <div class="eyebrow"><i></i><span id="courseTitle" lang="en"></span></div>
+        <h2 class="track-name" id="courseName"></h2>
+        <div class="details">
+          <span><svg><use href="#road"/></svg><strong id="length"></strong></span>
+          <span><svg><use href="#flag"/></svg><b id="laps"></b>圈</span>
+          <span><svg><use href="#users"/></svg><b>6</b>人竞速</span>
+        </div>
+        <p id="courseStory"></p>
+      </div>
+      <div class="challenge">
+        <h3>人机难度</h3>
+        <div id="difficulty" role="group" aria-label="人机难度" aria-describedby="difficultyTip"></div>
+        <p id="difficultyTip" aria-live="polite"></p>
+      </div>
+    </section>
+    <figure id="routePreview">
+      <canvas id="routePlan" width="680" height="510" aria-label="赛道路线图"></canvas>
+      <figcaption id="routeKey" hidden><span>近道</span><span>飞坡</span></figcaption>
+    </figure>
+    <button id="cameraShot" title="切换赛道视角 (V)">
+      <svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>
+      <span></span><b></b>
+    </button>
+    <div class="eventBar">
+      <div id="courseList" role="group" aria-label="选择赛道"></div>
+      <button class="primary" id="start" title="开始比赛 (Enter)"><span>开始比赛</span><svg viewBox="0 0 32 24"><use href="#next"/></svg></button>
+    </div>
+  </section>
   <section id="hud" hidden>
     <div class="raceSummary">
       <div class="score">

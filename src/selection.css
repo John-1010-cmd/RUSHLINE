@@ -1,0 +1,155 @@
+/* Showroom */
+#menu .intro{
+  --width:clamp(258px,min(25vw,47vh),500px);
+  width:var(--width);top:50%;font-size:clamp(13px,min(1.1vw,2.1vh),24px)
+}
+#designProfile{white-space:nowrap;text-shadow:0 3px 15px #05112550}
+#modelName{font-size:min(5.36vw,10.4vh);line-height:1.15;margin:.2em 0 .25em -.03em;letter-spacing:-.045em}
+.carTraits,.carTraits span,#garage,#lineup,#stats{display:flex;align-items:center}
+.carTraits{gap:.67em;font-size:1.29em;letter-spacing:.08em}
+.carTraits span{font-size:.72em;font-weight:700;border-left:1px solid #ffffff75;padding-left:.93em;color:#ffbc96}
+#designSlogan{margin:.54em 0 0;color:#e4effb;font-size:1.05em;letter-spacing:.05em}
+#stats{justify-content:space-between;margin:3vh 0 2.5vh;padding:2.25vh 0;border-block:1px solid #e1f1ff44}
+#stats>div{font:600 1.08em/1 Label;color:#dcf1ff}
+#stats span{display:block;margin-bottom:.48em;font:600 .81em/1 var(--main);letter-spacing:.06em}
+#stats strong{font:italic 800 2em/.96 Display;color:white;letter-spacing:.01em}
+#garage,#lineup{gap:.35em}
+#garage{justify-content:space-between;margin:0 0 2.55vh}
+#garage button{display:grid;place-items:center;height:2.65em;min-width:2.48em}
+#garage>button{border-radius:50%;aspect-ratio:1;border:1px solid #ffffff61;background:#081d3752}
+#garage>button svg{width:1.46em;height:1.46em;stroke-width:2.6}
+#prevCar svg,#backToCars svg{transform:rotate(180deg)}
+#lineup{flex:1;justify-content:center}
+#lineup button{font:italic 800 1.35em Display;height:1.92em;min-width:1.85em;width:19%;color:#d3dfed;position:relative}
+#lineup button:before{content:"";position:absolute;inset:0;transform:skew(-10deg);border-bottom:2px solid #ffffff49;background:#eef7ff12;z-index:-1}
+#lineup button[aria-pressed=true]{color:white}
+#lineup button[aria-pressed=true]:before{background:#ff5225;border-color:#ff7845}
+#garage>button:hover,#lineup button:hover:before,#difficulty button:hover{background-color:#ffffff3b}
+#confirmCar,#menuTools{width:98%;margin-left:1%}
+#menuTools button{padding-inline:.36em}
+#confirmCar{height:min(8.5vh,95px)}
+
+/* Course scouting */
+#tracks{
+  position:absolute;inset:0;--bottom:var(--floor,6.25vh);--bar:min(11.2vh,7.5vw);
+  font-size:clamp(13px,min(1.12vw,2.14vh),25px);
+  background:linear-gradient(90deg,#04132aea,#04132abc 24%,#04132612 55%,transparent 85%),
+    linear-gradient(#07142580,transparent 26%,transparent 60%,#031126ed)
+}
+#backToCars,#cameraShot{position:absolute;display:flex;align-items:center;gap:.56em;font-size:1em;font-weight:700;min-height:2.7em}
+#backToCars{top:var(--row);left:var(--gutter);height:clamp(38px,3.37vw,60px)}
+#backToCars span{padding-left:1.09em;margin-left:.54em;border-left:1px solid #fffa;color:#deedff;font-style:italic}
+#backToCars svg{color:#ff7947;stroke-width:3;width:1.5em;height:1.5em}
+.courseInfo{position:absolute;top:46%;left:var(--edge);width:32vw;transform:translateY(-50%)}
+#courseText .track-name{white-space:nowrap;font-size:min(6.26vw,11.3vh);margin:.18em 0 .25em}
+#courseStory{font-weight:500;margin:2.85vh 0 0;line-height:1.72;max-width:25em;color:#e3edf5;text-shadow:0 1px 4px #071427aa}
+.challenge{margin-top:4.1vh}
+.challenge h3{font-size:1em;letter-spacing:.095em;margin:0 0 .86em}
+#difficulty{display:flex;gap:.5em}
+#difficulty button{
+  font-weight:700;font-size:1.06em;padding:0 .7em;min-width:5.24em;height:2.55em;
+  background:#0a2036aa;transform:skew(-9deg);border:1px solid #d7e4f967;color:#d8e7f5
+}
+#difficulty button[aria-pressed=true]{background:#f5faff;color:#101f32;border-color:white;box-shadow:inset .29em 0 var(--accent)}
+#difficultyTip{font-size:.9em;color:#bed5e9;margin:.91em 0 0}
+#routePreview{
+  position:absolute;right:calc(var(--gutter) - min(2vw,3vh));top:16.75%;margin:0;
+  width:min(24vw,42vh);filter:drop-shadow(0 3px 7px #0011268c)
+}
+#routePlan{display:block;width:100%;filter:drop-shadow(0 1px 2px #04142788)}
+#routeKey{display:flex;width:max-content;margin:auto;padding:.35em .95em;background:#06142db8;border-radius:2em;align-items:center;gap:1.32em;justify-content:center;font-size:.9em;font-weight:700;text-shadow:0 1px 4px #001027}
+#routeKey span{display:flex;align-items:center;gap:.47em}
+#routeKey span:before{content:"";width:1em;height:.26em;background:#50ecfa;box-shadow:0 1px 4px #061528}
+#routeKey span+span:before{width:.58em;height:.58em;transform:rotate(45deg);background:none;border-left:.23em solid #ffbe47;border-top:.23em solid #ffbe47;box-shadow:none}
+#cameraShot{
+  bottom:calc(var(--bottom) + var(--bar) + 3.5vh);right:var(--gutter);
+  border:1px solid #ffffff57;background:#071a31bd;padding:0 1.08em;border-radius:2em;backdrop-filter:blur(9px)
+}
+#cameraShot b{font:600 1.04em Label;color:#c6def0;margin-left:.22em}
+#cameraShot svg{color:#ff9269}
+#cameraShot:hover{background:#081932}
+.eventBar{position:absolute;bottom:var(--bottom);left:var(--edge);right:var(--gutter);height:var(--bar);display:flex;align-items:center;gap:4.4vw}
+#courseList{flex:1;height:100%;display:flex;gap:1vw}
+#courseList button{
+  flex:1;display:flex;align-items:center;gap:1.05vw;padding:0 1.3vw;transform:skew(-9deg);
+  background:#081a30dc;text-align:left;border:1px solid #dbeafa59;color:#e6efff;min-width:0
+}
+#courseList button:hover{border-color:#fff}
+#courseList button[aria-pressed=true]{color:white;background:linear-gradient(115deg,#d53c1cee,#ff5c26ed);border-color:#ffaf85}
+#courseList canvas{width:26%;max-width:calc(var(--bar)*.9);transform:skew(9deg)}
+#courseList span{font-size:min(1.52vw,3vh);font-weight:900;white-space:nowrap;letter-spacing:.04em}
+#courseList small{display:block;font:600 .62em Label;letter-spacing:.13em;opacity:.87;transform:skew(9deg);margin-bottom:.23em}
+.eventBar #start{height:100%;width:22vw;font-size:min(2.03vw,3.92vh)}
+@media(max-width:1080px),(max-height:620px){
+  #menu .intro{--width:min(31vw,44vh);font-size:clamp(11px,min(1.42vw,2.3vh),16px)}
+  #tracks{font-size:clamp(11px,min(1.42vw,2.75vh),16px)}
+  .courseInfo{width:36vw}
+  .challenge{margin-top:3.2vh}
+  #difficulty button{min-width:5em}
+  #garage button{min-width:0}
+  #menuTools button{font-size:1em}
+  #menuTools{gap:0;margin-top:1.05vh}
+  #confirmCar{font-size:min(2.4vw,4.6vh)}
+}
+@media(max-height:540px),(max-width:800px){
+  #menu .intro{--width:clamp(176px,min(31vw,54vh),270px);font-size:clamp(10px,min(1.52vw,3vh),15px);top:49.5%}
+  #modelName{font-size:min(6.4vw,10.5vh);margin:.08em 0 .12em}
+  #menu .intro .eyebrow{display:none}
+  #designSlogan{margin:.28em 0 0}
+  .carTraits{font-size:1.09em}
+  #stats{margin:1.65vh 0 1vh;padding:1.25vh 0}
+  #stats strong{font-size:1.6em}
+  #stats span{margin-bottom:.33em}
+  #garage{margin-bottom:1.75vh}
+  #garage button{height:max(28px,8.25vh)}
+  #lineup button{font-size:1.3em}
+  #confirmCar{height:max(34px,10.25vh);font-size:min(2.4vw,4.65vh)}
+  #menuTools{margin-top:.55vh}
+  #menuTools button{min-height:max(27px,7.5vh);padding:0 .15em}
+  #tracks{--bar:12.75vh}
+  #backToCars{height:var(--tool,32px)}
+  .courseInfo{width:39vw;top:47.3%}
+  #courseText .track-name{margin:.09em 0 .17em}
+  #courseStory{margin-top:2.25vh;line-height:1.5}
+  .challenge{margin-top:2.5vh}
+  .challenge h3{margin-bottom:.5em}
+  #difficulty button{min-width:5.1em;height:max(30px,8.5vh)}
+  #difficultyTip{margin-top:.54em}
+  #courseList button{gap:1.3vw;padding:0 1.35vw}
+  #courseList span{font-size:min(2.2vw,3.66vh)}
+  #courseList small{letter-spacing:.07em}
+  #cameraShot{bottom:calc(var(--bottom) + var(--bar) + 2.7vh)}
+  #routePreview{top:16.5%}
+}
+@media(max-height:340px),(max-width:615px){
+  #menu .intro{top:49%;--width:max(167px,30vw)}
+  #designSlogan,#courseText .eyebrow{display:none}
+  .challenge h3{margin:0;font-size:1em;white-space:nowrap}
+  .challenge{display:flex;align-items:center;flex-wrap:wrap;gap:.6em .95em}
+  #difficultyTip{width:100%;margin-top:0}
+  #stats{margin:1.3vh 0;padding:1.3vh 0}
+  #garage{margin-bottom:1.5vh}
+  #courseList small{display:none}
+  #courseList span{font-size:clamp(11px,2.25vw,15px)}
+  #courseList canvas{width:25%}
+  .eventBar{gap:2.7vw}
+  .eventBar #start{font-size:clamp(12px,2.5vw,16px)}
+  #tracks{--bar:max(31px,12.75vh);font-size:10.5px}
+  #backToCars span{display:none}
+  #courseStory{font-size:10.5px;line-height:1.36}
+  .courseInfo{width:41vw}
+  #difficulty button{min-width:4em;height:28px}
+}
+@media(max-height:286px){
+  #menu .intro{top:49%}
+  #stats{display:none}
+  #courseStory{margin-top:1.7vh}
+  #difficultyTip{display:none}
+  #courseText .track-name{font-size:10.4vh}
+  #routePreview{top:18%;width:36vh}
+  #cameraShot{min-height:26px}
+}
+@media(max-width:520px){
+  .challenge{gap:.25em .6em}
+  #difficulty button{min-width:3.76em;padding:0 .42em}
+}

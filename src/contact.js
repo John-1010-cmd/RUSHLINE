@@ -1,4 +1,4 @@
-import {clamp,trackGap} from './track.js'
+import {clamp,trackGap,sample,routeScale} from './track.js'
 
 // Record and resolve one effect on one driver. A shield is local to this call.
 // Neither car's penalty depends on what happened to the other driver's shield.
@@ -27,6 +27,12 @@ export function wallContact(race,dt){
   const p=race.player,side=Math.sign(p.x)
   const edge=p.spec.halfWidth*Math.cos(p.heading)+p.spec.halfLength*Math.abs(Math.sin(p.heading))
   const limit=7.92-edge
+  if(p.lift>.95){
+    // Keep a safe landing on the deck without triggering a scrape or
+    // burning a shield against a rail that is below the airborne car.
+    p.x=clamp(p.x,-limit,limit)
+    return
+  }
   if(Math.abs(p.x)<limit){
     if(Math.abs(p.x)+edge>7.1 && p.speed>33)p.speed=Math.max(33,p.speed-dt*23)
     return
@@ -54,8 +60,9 @@ export function wallContact(race,dt){
   }
 }
 
-function separate(a,b,front,side,dx,ds){
+function separate(a,b,front,side,dx,ds,scale){
   if(ds<dx){
+    ds/=scale
     const leader=front?b:a,follower=front?a:b
     // Undo only the overlap from this step. Never back a car over a timing line.
     const correction=Math.min(ds,Math.max(0,follower.d-(follower.prevD??follower.d)))
@@ -74,8 +81,21 @@ const reach=(car,heading)=>car.spec.halfWidth+.57*Math.abs(Math.sin(heading))
 
 export function collide(race,a,b){
   const key=Math.min(a.id,b.id)*race.drivers.length+Math.max(a.id,b.id)
-  const gap=trackGap(a.d,b.d)
-  const relX=b.x-a.x
+  const nominal=trackGap(a.d,b.d)
+  if(Math.abs(a.lift-b.lift)>1.25||Math.abs(nominal)>9){
+    race.contacts.delete(key)
+    return
+  }
+  const scale=routeScale(a.d,a.cut)
+  let gap=nominal*scale,relX=b.x-a.x
+  if(a.cut!==b.cut){
+    // The two decks still overlap for a few metres at the fork. Project
+    // positions onto the same road frame until the cars have separated.
+    const u=sample(a.d,a.cut),v=sample(b.d,b.cut)
+    const x=v.x-v.tz*b.x-u.x+u.tz*a.x,z=v.z+v.tx*b.x-u.z-u.tx*a.x
+    gap=x*u.tx+z*u.tz
+    relX=z*u.tx-x*u.tz
+  }
   const length=a.spec.halfLength+b.spec.halfLength-.13
   const dx=reach(a,a.heading)+reach(b,b.heading)-Math.abs(relX)
   const ds=length-Math.abs(gap)
@@ -91,7 +111,7 @@ export function collide(race,a,b){
   // Equal-speed cars can still touch when a turning nose swings into the
   // neighbouring lane, or when the inside line shortens through a bend.
   const entered=a.prevD!=null&&b.prevD!=null&&(
-    Math.abs(trackGap(a.prevD,b.prevD))>=length||
+    Math.abs(trackGap(a.prevD,b.prevD))*scale>=length||
     Math.abs(b.prevX-a.prevX)>=reach(a,a.prevHeading)+reach(b,b.prevHeading))
   if(!race.contacts.has(key) && (closing>0||entered)){
     race.contacts.add(key)
@@ -105,5 +125,5 @@ export function collide(race,a,b){
     strike(a,b,side,front,gap)
     strike(b,a,-side,!front,-gap)
   }
-  separate(a,b,front,side,dx,ds)
+  separate(a,b,front,side,dx,ds,scale)
 }

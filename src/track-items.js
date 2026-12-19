@@ -58,12 +58,13 @@ function bonusTexture(kind){
       c.lineTo(Math.cos(a)*102,Math.sin(a)*102)
     }
     c.closePath()
-    c.shadowBlur=26;c.shadowColor=tint
-    c.fillStyle='#0d1b34';c.fill()
+    const face=c.createLinearGradient(-50,-96,62,100)
+    face.addColorStop(0,'#304063');face.addColorStop(.55,'#0d1b34');face.addColorStop(1,'#081125')
+    c.fillStyle=face;c.fill()
     c.lineWidth=10;c.lineJoin='round';c.strokeStyle=tint;c.stroke()
-    c.shadowBlur=0
+    c.lineWidth=2;c.strokeStyle='#ffffff80';c.stroke()
     c.strokeStyle='white';c.fillStyle=tint
-    c.lineCap='round'
+    c.lineCap='round';c.lineWidth=10
     if(kind==='pulse'){
       c.lineWidth=14
       c.beginPath()
@@ -91,6 +92,54 @@ function bonusTexture(kind){
         c.rotate(Math.PI/6);c.fillRect(-5,34,10,11)
       }
       c.beginPath();c.arc(0,0,12,0,Math.PI*2);c.fill()
+    }
+  })
+}
+
+// A solid token stays visible edge-on. Give each cap its own upright UVs
+// so even the asymmetric shield reflection reads the same after a half turn.
+function tokenGeometry(){
+  const geo=new T.CylinderGeometry(1.035,1.035,.32,6).rotateX(Math.PI/2)
+  const {position,normal,uv}=geo.attributes
+  for(let i=0;i<uv.count;i++){
+    const face=normal.getZ(i)
+    if(Math.abs(face)<.5)uv.setXY(i,.845,.5) // Sample the coloured border.
+    else uv.setXY(i,.5+position.getX(i)*face/2.48,.5+position.getY(i)/2.48)
+  }
+  return geo
+}
+
+function tokenMaterial(kind,clock){
+  const mat=unlit(0xffffff,{map:bonusTexture(kind)})
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.sweepTime=clock
+    shader.vertexShader='varying vec3 token;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      token=position;
+    `)
+    shader.fragmentShader='uniform float sweepTime; varying vec3 token;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      float edge=smoothstep(.06,.15,abs(token.z));
+      diffuseColor.rgb*=.38+.62*edge;
+      float stripe=abs(token.x-.49*token.y-(fract(sweepTime*.58)-.5)*3.2);
+      float glint=.16*(1.-smoothstep(.0,.23,stripe))+.14*(1.-smoothstep(.0,.035,stripe));
+      diffuseColor.rgb+=vec3(.83,.94,1.)*glint;
+    `)
+  }
+  return mat
+}
+
+// One shared transparent ribbon texture, gently twisting above the road.
+function streamTexture(){
+  return canvasTexture(256,128,(c,w,h)=>{
+    const fade=c.createLinearGradient(0,0,0,h)
+    fade.addColorStop(0,'#ffffff00');fade.addColorStop(.75,'#ffffff50');fade.addColorStop(1,'#ffffffac')
+    c.fillStyle=fade;c.fillRect(0,0,w,h)
+    c.strokeStyle=fade
+    for(let i=-2;i<5;i++){
+      c.beginPath();c.moveTo(i*64,h);c.lineTo(i*64+88,0)
+      c.lineWidth=9;c.stroke()
+      c.lineWidth=2;c.stroke();c.stroke()
     }
   })
 }
@@ -134,9 +183,11 @@ function station(root,f,sign){
 export function buildItems(scene){
   const decals={pad:padTexture(false),nitro:padTexture(true)}
   const sign=unlit(0xffffff,{map:gateTexture()})
-  const art={}
+  const art={},clock={value:0},token=tokenGeometry(),stream=streamTexture()
+  const rim=new T.RingGeometry(1.07,1.21,32),disc=new T.CircleGeometry(1.05,32)
+  const beam=new T.CylinderGeometry(.84,1.15,1.55,24,1,true)
   for(const k of ['shield','grip','pulse','wave']){
-    art[k]=unlit(0xffffff,{map:bonusTexture(k),transparent:true,alphaTest:.03,side:T.DoubleSide,depthWrite:false})
+    art[k]=tokenMaterial(k,clock)
   }
   const objects=features.map(f=>{
     const group=new T.Group()
@@ -149,16 +200,17 @@ export function buildItems(scene){
     const q=sample(f.d+1)
     group.position.copy(at(q,f.x,.06))
     group.rotation.set(Math.atan(q.slope),q.yaw,0,'YXZ')
-    const icon=mesh(group,new T.PlaneGeometry(2.48,2.48),art[f.kind],0,1.63)
+    const icon=mesh(group,token,art[f.kind],0,1.63)
     const color=kinds[f.kind].color
-    const ring=mesh(group,new T.RingGeometry(1.07,1.21,32),unlit(color,{side:T.DoubleSide}))
+    const ring=mesh(group,rim,unlit(color,{side:T.DoubleSide}))
     ring.rotation.x=-Math.PI/2
-    mesh(group,new T.CircleGeometry(1.05,32),unlit(color,{transparent:true,opacity:.27,side:T.DoubleSide}),0,-.006).rotation.x=-Math.PI/2
-    const halo=mesh(group,new T.CylinderGeometry(.76,1.15,1.05,18,1,true),
-      unlit(color,{opacity:.125,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),0,.56)
+    mesh(group,disc,unlit(color,{transparent:true,opacity:.27,side:T.DoubleSide}),0,-.006).rotation.x=-Math.PI/2
+    const halo=mesh(group,beam,
+      unlit(color,{map:stream,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),0,.78)
     return {f,group,icon,ring,halo}
   })
   return (race,t)=>{
+    clock.value=t
     const d=race.player.d
     for(const {f,group,icon,ring,halo} of objects){
       const delta=trackGap(d,f.d)
@@ -168,9 +220,12 @@ export function buildItems(scene){
       if(!group.visible || !icon)continue
       const wave=Math.sin(t*3.4+f.d)
       icon.position.y=1.67+wave*.15
-      icon.rotation.y=Math.sin(t*2.3+f.index)*.22
+      // Linger on each face and pass quickly through the thin side view.
+      const spin=t*1.87+f.index*.64
+      icon.rotation.y=spin-.36*Math.sin(2*spin)
       ring.scale.setScalar(1+.055*wave)
-      halo.material.opacity=.17+.05*wave
+      halo.rotation.y=-t*1.33+f.index
+      halo.material.opacity=.38+.07*wave
     }
   }
 }

@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { V, canvasTexture } from './geometry.js'
 import { expressway } from './expressway.js'
+import { ridge } from './ridge.js'
+import { poseWheels, playerWheel, rivalWheel } from './wheel-motion.js'
 import { buildHorizon } from './horizon.js'
 import { buildRoad } from './road.js'
 import { createCars } from './car.js'
@@ -70,9 +72,10 @@ export function createScene(canvas,mobileQuality=null) {
   scene.add(sun,sun.target)
   // Only the active route is visible. Its world is built once on first use.
   const worlds=new Map()
-  let active,night
+  let active,night,canyon,preview=null
   function changeCourse(){
     night=course.id==='night'
+    canyon=course.id==='ridge'
     if(active)active.group.visible=false
     if(!worlds.has(course)){
       const group=new T.Group()
@@ -80,10 +83,11 @@ export function createScene(canvas,mobileQuality=null) {
       const items=buildItems(group)
       let world
       if(night)world=expressway(group)
+      else if(canyon)world=ridge(group)
       else{
         const horizon=buildHorizon(group),road=buildRoad(group),places=landmarks(group)
         world={env:reflection(),draw(race,t,camera,level,menu){
-          places(t,menu?47:race.player.d)
+          places(t,menu?preview?.d??47:race.player.d)
           horizon(t,camera)
           road(camera.position,menu?445:level.scenery)
         }}
@@ -93,13 +97,13 @@ export function createScene(canvas,mobileQuality=null) {
     active=worlds.get(course)
     active.group.visible=true
     scene.environment=active.env
-    scene.fog.color.set(night?0x243854:0xc3e1f0)
-    scene.fog.density=night?.0032:.00251
-    sky.color.set(night?0xbad8ff:0xfffcfa)
-    sky.groundColor.set(night?0x516194:0xc1ccf1)
-    sky.intensity=night?.91:1.84
-    sun.color.set(night?0xc1dcff:0xffefd5)
-    sun.intensity=night?1.31:2.18
+    scene.fog.color.set(night?0x243854:canyon?0xf0aa86:0xc3e1f0)
+    scene.fog.density=night?.0032:canyon?.0021:.00251
+    sky.color.set(night?0xbad8ff:canyon?0xffdfc7:0xfffcfa)
+    sky.groundColor.set(night?0x516194:canyon?0xc79496:0xc1ccf1)
+    sky.intensity=night?.91:canyon?1.75:1.84
+    sun.color.set(night?0xc1dcff:canyon?0xffcc91:0xffefd5)
+    sun.intensity=night?1.31:canyon?2.28:2.18
     dirty=true
   }
   const effects=makeEffects(scene)
@@ -146,25 +150,20 @@ export function createScene(canvas,mobileQuality=null) {
   }
   resize()
   window.addEventListener('resize',resize)
-  function park(car,d,x,heading,steering,dist,far=false){
-    const q=sample(d)
-    car.root.position.copy(at(q,x,.022))
-    car.root.rotation.set(Math.atan(q.slope),q.yaw-heading,0,'YXZ')
+  function park(car,driver,steering,dist,far=false){
+    const {d,x,heading,cut,lift=0,tilt=0}=driver
+    const q=sample(d,cut)
+    car.root.position.copy(at(q,x,.022+lift))
+    car.root.rotation.set(Math.atan(q.slope)+tilt,q.yaw-heading,0,'YXZ')
+    // The contact patch stays on the landing deck as the chassis pitches up.
+    const {contactShadow,root:{scale}}=car
+    contactShadow.position.set(0,.028-lift*Math.cos(tilt)/scale.y,lift*Math.sin(tilt)/scale.z)
+    contactShadow.rotation.x=-Math.PI/2-Math.atan(Math.tan(tilt)*scale.z/scale.y)
+    contactShadow.material.opacity=.87/(1+lift*.65)
     if(car.far)car.far.visible=far
     car.body.visible=!far
     car.body.rotation.set(0,0,0)
-    for(const rim of car.rims){
-      rim.steer.visible=!far
-      if(far)continue
-      const angle=Math.atan(Math.tan(steering)/(1-rim.n*.9*Math.tan(steering)/car.spec.wheelbase))
-      rim.steer.rotation.y=rim.front?-angle:0
-      const wheel=rim.racing&&!menu?rim.racing:rim.wheel
-      if(rim.racing){
-        rim.racing.visible=!menu
-        rim.wheel.visible=rim.caliper.visible=menu
-      }
-      wheel.rotation.x=-dist/car.spec.radius
-    }
+    poseWheels(car,steering,dist,menu,far)
     return q
   }
   function draw(race,input,dt){
@@ -183,10 +182,24 @@ export function createScene(canvas,mobileQuality=null) {
     previousMode=race.mode
     dirty=false
     // Reuse the course backdrop while rotating or zooming the model.
-    if(menu&&!capture)return studio(hero,dt,{w,h,capture})
+    if(menu&&!capture){
+      if(!preview)studio(hero,dt,{w,h,capture})
+      return
+    }
     let q
-    if(menu) {
-      q=park(hero,47,1.51,0,0,0)
+    if(menu&&preview){
+      // Use the actual track, fog and daylight pass for each scouting shot.
+      hero.root.removeFromParent()
+      const {d,eye,aim,fov}=preview
+      q=sample(d)
+      camera.position.copy(at(q,...eye))
+      camera.lookAt(at(q,...aim))
+      camera.fov=fov
+      camera.setViewOffset(w,h,-w*.094,-h*.04,w,h)
+      sun.target.position.copy(at(q,...aim))
+      renderer.shadowMap.needsUpdate=true
+    }else if(menu) {
+      q=park(hero,{d:47,x:1.51,heading:0},0,0)
       const a=.776,distance=7.83
       camera.position.copy(at(q,1.51+Math.sin(a)*distance,2.48,-Math.cos(a)*distance))
       camera.lookAt(at(q,1.51,night?2.54:1.31,-.05))
@@ -196,16 +209,17 @@ export function createScene(canvas,mobileQuality=null) {
       sun.target.position.copy(at(q,0,0,3))
     } else {
       if(hero.root.parent!==scene)scene.add(hero.root)
-      q=park(hero,p.d,p.x,p.heading,p.wheel,p.travel)
+      q=park(hero,p,playerWheel(p),p.travel)
       hero.body.rotation.set(p.pitch,0,p.roll)
       if(switching || race.mode==='countdown') { follow=p.x;extraFov=0 }
       follow+=(p.x-follow)*(1-Math.exp(-6*dt))
       // Give the longer chassis and their plumes room above the centre HUD.
-      const behind=sample(p.d-(mobileQuality?8.78:8.03))
-      const target=sample(p.d+12.4)
+      const behind=sample(p.d-(mobileQuality?8.78:8.03),p.cut)
+      const target=sample(p.d+12.4,p.cut)
       const pace=p.speed/70
-      const cameraPoint=at(behind,follow*.9,3.24+(race.stable?0:pace*.14))
-      const look=at(target,follow*.84,-.78-Math.max(0,1-ratio)*2.6)
+      const liftY=p.lift||0
+      const cameraPoint=at(behind,follow*.9,3.24+liftY*.87+(race.stable?0:pace*.14))
+      const look=at(target,follow*.84,-.78+liftY*.57-Math.max(0,1-ratio)*2.6)
       // Temper the look-ahead in hairpins, especially on narrow phone screens.
       const focus=clamp(ratio*.39,.23,.68)
       const center=hero.root.position
@@ -238,13 +252,13 @@ export function createScene(canvas,mobileQuality=null) {
         car.jets.update(dt,race.mode,b.boost,b.pad,b.speed,night)
       }else car.jets.reset()
       if(car.root.visible){
-        park(car,b.d,b.x,b.heading,b.lat*.025,b.d,far)
+        park(car,b,rivalWheel(b),b.d,far)
         car.body.rotation.set(b.pitch,0,b.roll)
         badges[i](race,b,dist)
       }
     })
     replay(race)
-    smoke(dt,p,q,!night&&race.mode==='race'&&p.drift,menu||night||race.mode==='countdown',level.particles)
+    smoke(dt,p,q,!night&&race.mode==='race'&&!p.lift&&p.drift,menu||night||race.mode==='countdown',level.particles)
     effects(race,frozen?0:dt,hero,input.brake,level.particles)
     if(night){
       // Passing under alternating pools of warm and cool road lighting.
@@ -254,8 +268,8 @@ export function createScene(canvas,mobileQuality=null) {
     }
     active.items(race,clock)
     active.draw(race,clock,camera,level,menu,hero.jets)
-    sun.position.copy(sun.target.position).add(V(43,65,39))
-    if(menu)studio(hero,dt,{w,h,capture})
+    sun.position.copy(sun.target.position).add(canyon?V(46,38,-56):V(43,65,39))
+    if(menu&&!preview)studio(hero,dt,{w,h,capture})
     else renderer.render(scene,camera)
   }
   function select(model){
@@ -266,6 +280,7 @@ export function createScene(canvas,mobileQuality=null) {
     dirty=true
   }
   return {draw,select,view,changeCourse,setQuality,get fps(){return level.fps},
+    preview(shot){preview=shot;dirty=true},
     configure(settings){hero.configure(settings);dirty=true},
   }
 }

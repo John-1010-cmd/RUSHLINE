@@ -34,18 +34,22 @@ export function workshop(race,scene,profile){
       $('designSlogan').textContent=slogan
     }
     $('modelRole').textContent=state.setup?setups[state.setup].name:spec.role
-    $('stats').textContent='0'+(race.model+1)+' / 0'+cars.length+'   ·   常规极速 '+Math.round(spec.top*3.6)+' km/h'
+    carButtons.forEach((btn,i)=>btn.setAttribute('aria-pressed',i===race.model))
+    const stats=[
+      ['极速',Math.round(spec.top*3.6),'km/h'],
+      ['起步加速度',spec.accel.toFixed(1),'m/s²'],
+      ['抓地力',Math.round(spec.grip*100),'%'],
+    ]
+    const metrics=$(draft?'metrics':'stats')
+    metrics.replaceChildren()
+    for(const [name,value,unit] of stats){
+      const cell=document.createElement('div')
+      cell.innerHTML='<span>'+name+'</span><strong>'+value+'</strong> '+unit
+      metrics.append(cell)
+    }
     document.querySelectorAll('#colors button').forEach((b,i)=>b.setAttribute('aria-pressed',colors[i][1]===state.color))
     if(!draft)return
     $('shopCar').textContent=spec.name
-    $('metrics').replaceChildren()
-    for(const [name,value,unit] of [
-      ['极速',Math.round(spec.top*3.6),'km/h'],['起步加速度',spec.accel.toFixed(1),'m/s²'],
-      ['抓地力',Math.round(spec.grip*100),'%']]){
-      const cell=document.createElement('div')
-      cell.innerHTML='<span>'+name+'</span><strong>'+value+'</strong> '+unit
-      $('metrics').append(cell)
-    }
     $('setupTip').textContent=setups[state.setup].tip
     for(const {btn,key,index} of buttons)btn.setAttribute('aria-pressed',state[key]===index)
   }
@@ -56,6 +60,15 @@ export function workshop(race,scene,profile){
     render()
     if(delta)profile.saveGarage()
   }
+  const carButtons=cars.map((car,i)=>{
+    const btn=document.createElement('button')
+    btn.setAttribute('aria-label',car.name)
+    btn.title=car.name
+    btn.textContent=String(i+1).padStart(2,'0')
+    btn.onclick=()=>selectCar(i-race.model)
+    $('lineup').append(btn)
+    return btn
+  })
   for(const [label,color] of colors){
     const btn=document.createElement('button')
     btn.title=label;btn.setAttribute('aria-label',label)
@@ -100,7 +113,7 @@ export function workshop(race,scene,profile){
     $('workshop').hidden=true
     document.body.classList.remove('tuning')
     render()
-    $('customize').focus({preventScroll:true})
+    $('confirmCar').focus({preventScroll:true})
   }
   const viewer=viewerControls(race,scene.view,selectCar)
   $('customize').onclick=open

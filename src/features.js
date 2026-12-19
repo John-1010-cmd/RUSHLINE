@@ -1,4 +1,4 @@
-import { LENGTH, wrap, course, setRoute, sample } from './track.js'
+import { LENGTH, wrap, course, setRoute, sample, shortcuts } from './track.js'
 
 export const kinds={
   nitro:{name:'氮气站',color:'#1ce3ff',icon:'bolt',respawn:2,description:'补满氮气'},
@@ -49,6 +49,28 @@ const highway=[
   ['nitro',5550,-3,18],...pair(5690),['grip',5860,-3],['shield',5860,3],
   ['pad',6070,0,105],
 ]
+// The main-road bends offer supplies and a pad to offset the faster bridges.
+// Leave the jump decks clear until even a fully boosted car has landed.
+const canyon=[
+  ['nitro',122,3,16],['grip',246,-3],['shield',246,3],...pair(410),
+  ['pad',564,1.8,52],['shield',702,-3],['grip',702,3],
+  ['nitro',1013,-3,17],...pair(1174),['pad',1282,0,76],
+  ['shield',1631,-3],['grip',1631,3],...pair(1770,'wave'),['nitro',1910,3,16],
+  ['pad',2075,2.1,59],['grip',2190,-3],['shield',2190,3],
+  ...pair(2325),['nitro',2476,3,16],['pad',2608,0,60],
+  ['shield',2903,-3],['grip',2903,3],...pair(3060,'wave'),['nitro',3212,-3,17],
+  ['grip',3348,-3],['shield',3348,3],['pad',3486,-2,52],
+  ...pair(3632),['nitro',3825,3,16],
+  ['nitro',4196,-3,16],...pair(4325,'wave'),['pad',4455,0,68],
+  ['shield',4763,-3],['grip',4763,3],['nitro',4921,-3,16],
+  ...pair(5061),['pad',5199,2.4,54],['grip',5365,-3],['shield',5365,3],
+  ...pair(5510,'wave'),['nitro',5660,3,16],['shield',5811,-3],['grip',5811,3],
+  ['pad',5962,0,64],...pair(6250),['nitro',6380,3,16],
+  ['shield',6538,-3],['grip',6538,3],...pair(6700,'wave'),['pad',6945,0,84],
+]
+const canyonApexes=[165,288,400,531,635,769,1653,1871,1967,2074,2191,2289,2392,2511,
+  3079,3202,3321,3441,3540,3677,3797,4808,4943,5067,5178,5281,5408,5509,5644,5764,5862,
+  6406,6516,6612,6745,6858,6958]
 const layout=rows=>rows.map(([kind,d,x,length=2.6],index)=>({
   kind,d,x,length,index,
   halfWidth:kind==='pad'?(x===0?4.45:2.86):kind==='nitro'?2.47:1.75,
@@ -66,12 +88,12 @@ let pads
 // Switch only in the showroom, before resetting the race and rebuilding the HUD.
 export function selectCourse(id){
   setRoute(id)
-  const wet=course.id==='night'
-  features=layout(wet?highway:coast)
-  corners=wet?[
+  const wet=course.id==='night',ridge=course.id==='ridge'
+  features=layout(ridge?canyon:wet?highway:coast)
+  corners=wet||ridge?(ridge?canyonApexes:[
     427,675,915,1180,1370,1516,1774,1978,3224,3420,3715,3900,
     4060,4190,4350,4518,4690,5110,5310,5505,5650,5785,5915,6050,
-  ].map(d=>{
+  ]).map(d=>{
     const k=sample(d).k
     return {d,side:Math.sign(k),sharp:Math.abs(k)>.007}
   }):coastCorners
@@ -79,6 +101,7 @@ export function selectCourse(id){
 }
 selectCourse('coast')
 export function onPad(car){
+  if(car.cut||car.lift>0)return false
   const lap=Math.floor(car.d/LENGTH)*LENGTH
   return pads.some(f=>car.d>=lap+f.d&&car.d<lap+f.d+f.length&&
     car.x>=f.x-f.halfWidth&&car.x<=f.x+f.halfWidth)
@@ -103,6 +126,7 @@ export function upcoming(race){
   const candidates=[]
   for(const f of features){
     if(f.d-distance>Math.max(100,p.speed*2.6))break
+    if(p.cut&&shortcuts.some(s=>f.d>=s.start&&f.d<s.end))continue
     if(f.d>distance && readyOnArrival(race,p,f,f.d-distance)){
       if(candidates.length && candidates[0].d!==f.d)break
       candidates.push(f)

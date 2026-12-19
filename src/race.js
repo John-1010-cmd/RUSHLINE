@@ -1,7 +1,7 @@
 import { LENGTH, LAPS } from './track.js'
 import { cars, tuned } from './garage.js'
 import { features } from './features.js'
-import { makePlayer, drive, applyFeatures } from './driving.js'
+import { makePlayer, drive, applyFeatures, updateRoute } from './driving.js'
 import { wallContact, collide } from './contact.js'
 import { useRivalItems } from './items.js'
 import { grid,driveRivals } from './rivals.js'
@@ -15,6 +15,7 @@ export class Race {
     this.ghostEnabled=true
     this.model=0
     this.setup=0
+    this.difficulty=0
     this.stable=true
     this.reset()
     this.mode='menu'
@@ -35,7 +36,7 @@ export class Race {
     this.place=6
     this.player=makePlayer(tuned(cars[this.model],this.setup))
     this.player.id=0
-    this.bots=grid()
+    this.bots=grid(this.difficulty)
     this.drivers=[this.player,...this.bots]
     this.score=newScore()
     this.newLap=this.newBest=this.newScore=false
@@ -56,6 +57,7 @@ export class Race {
     }
     drive(p,input,dt)
     driveRivals(this,dt)
+    for(const car of this.drivers)if(!car.finish)updateRoute(car,dt)
     for(let i=0;i<this.drivers.length;i++){
       const a=this.drivers[i]
       if(a.finish)continue

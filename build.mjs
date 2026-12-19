@@ -14,7 +14,7 @@ async function compile() {
     const data = await readFile(fonts + 'files/barlow-condensed-latin-' + style + '.woff2')
     return 'data:font/woff2;base64,' + data.toString('base64')
   }
-  const styles = ['style','hud','viewer','mobile']
+  const styles = ['style','hud','viewer','mobile','selection']
   const css = (await Promise.all(styles.map(name => read('src/'+name+'.css')))).join('\n')
     .replace('DISPLAY_FONT', await face('800-italic'))
     .replace('LABEL_FONT', await face('600-normal'))

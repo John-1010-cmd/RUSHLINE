@@ -23,7 +23,9 @@
 
 Download the raw [`index.html`](index.html) file and open it locally in Chrome or Edge with WebGL 2 enabled. That single file includes the cars, tracks, fonts and audio. The game UI is in Simplified Chinese.
 
-Hold **W** to start and accelerate. Steer with **A / D** and brake with **S**. Hold **Space** while turning to drift, then straighten out and hit **Shift** for nitro. Press **F** to use an item and **Esc** to pause.
+Choose a car with **Q / E** and press **Enter**. On the next screen, use **← / →** to choose a circuit, **V** to cycle through three views and **1 / 2 / 3** to set the AI difficulty. Press **Enter** again to race.
+
+Hold **W** to accelerate. Steer with **A / D** and brake with **S**. Hold **Space** while turning to drift, then straighten out and hit **Shift** for nitro. Press **F** to use an item and **Esc** to pause.
 
 **Chase the field on lap one. Chase your ghost on lap two.** Five AI drivers share the 5.31 km Azure Coast circuit with you. Race through the tunnels and across the bridge to the offshore wind farm. Once you set a lap time, a ghost replays your best run. The delta under the timer shows where you gained or lost time.
 
@@ -31,7 +33,15 @@ Hold **W** to start and accelerate. Steer with **A / D** and brake with **S**. H
 
 [![Streetlights and brake lights reflected on the elevated expressway as the pack heads into a bend](docs/night-express.jpg)](https://john-1010-cmd.github.io/RUSHLINE/?track=night)
 
-Press **H** or tap **切换赛道** in the showroom to switch circuits. Night Express runs for two laps of **6.21 km** each. Stay left for the first nitro refill, then look for the paired boost strips on opposite sides of the cable-stayed bridge. Both tracks share a garage. Each keeps its own race time, skill score and fastest-lap ghost.
+Night Express runs for two laps of **6.21 km** each. Stay left for the first nitro refill, then look for the paired boost strips on opposite sides of the cable-stayed bridge.
+
+### Crimson Ridge
+
+[![Crimson Ridge at sunset, with shortcut bridges in cyan and jumps in gold](docs/crimson-ridge.jpg)](docs/crimson-ridge.jpg)
+
+The main circuit runs **7.06 km** through a series of switchbacks. Take the right lane at the first fork and the left at the second. The [two bridges](docs/ridge-fork.jpg) save about 154 metres per lap, while the main road offers more pickups and boost strips. Line up before each [jump](docs/ridge-jump.jpg). Takeoff speed determines the arc, and steering returns on landing.
+
+Rookie (新秀) preserves the original pace. Pro (职业) drivers change lanes earlier to challenge for pickups. Master (大师) drivers carry more speed into corners and use the shortcuts more often. All three circuits share a garage and difficulty setting. Each has its own race time, skill score and fastest-lap ghost.
 
 [Listen to TIDELINE](docs/tideline.wav), the original score for Azure Coast. Switching cars brings in soft chords and plucked keys. Drums and bass join at the green light. Tap the music note or press **M** to toggle the music. Pause to adjust its volume.
 

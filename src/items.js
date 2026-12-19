@@ -1,4 +1,4 @@
-import {trackGap} from './track.js'
+import {trackGap,sameRoad} from './track.js'
 import {kinds} from './features.js'
 import {hitDriver} from './contact.js'
 
@@ -14,7 +14,7 @@ export function targets(race,source){
     const gap=kind==='pulse'?car.d-source.d:trackGap(source.d,car.d)
     if(kind==='pulse'){
       if(gap>0&&gap<=range&&(!result.length||gap<result[0].gap))result[0]={car,gap}
-    }else if(Math.hypot(gap,car.x-source.x)<=range)result.push({car,gap})
+    }else if(Math.hypot(gap,car.x-source.x)<=range&&sameRoad(source,car))result.push({car,gap})
   }
   return result
 }

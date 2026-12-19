@@ -1,6 +1,7 @@
 import {cars,colors} from './garage.js'
 import {validLap} from './laps.js'
 import {course} from './track.js'
+import {difficulties} from './difficulty.js'
 import {qualityLevels} from './quality.js'
 
 const garageKey='rushline:garage:1'
@@ -43,9 +44,10 @@ export function profile(store){
   const settings=preferences(saved.settings)
   const profile={
     settings,
+    difficulty:Number.isInteger(saved.difficulty)&&difficulties[saved.difficulty]?saved.difficulty:0,
     garage,get records(){return load(course.key)},persistent:!!store,ghost:saved.ghost!==false,
     model:Number.isInteger(saved.model)&&cars[saved.model]?saved.model:0,
-    saveGarage(){write(garageKey,{garage,model:profile.model,ghost:profile.ghost,settings})},
+    saveGarage(){write(garageKey,{garage,model:profile.model,ghost:profile.ghost,difficulty:profile.difficulty,settings})},
     saveRecords(){write(course.key,load(course.key))},
   }
   function write(key,value){

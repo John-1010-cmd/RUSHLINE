@@ -28,11 +28,31 @@ const expressway=[
   [-117,19,706],[-44,17,557],[111,16,480],[171,17,375],
   [139,18,282],[26,20,176],
 ]
+// The two pairs of junctions sit on level terrain and share the tangent of
+// their approach. Between each pair the main road wraps around a sandstone fin.
+const ridge=[
+  [0,30,0],[0,30,-164],[67,34,-266],[50,40,-374],[-46,46,-461],
+  [-40,49,-562],[55,51,-652],[147,51,-630],[225,51,-649],
+  [305,51,-709],[393,51,-761],[490,51,-760],[576,51,-706],[664,51,-651],
+  [755,51,-630],[858,51,-654],[962,55,-682],[1070,63,-673],
+  [1110,70,-590],[1050,74,-505],[938,76,-476],[881,77,-399],
+  [925,78,-309],[1030,78,-255],[1084,78,-155],[1084,78,-70],
+  [1084,78,70],[1084,78,226],[1084,78,298],[1016,72,397],
+  [901,65,422],[814,57,501],[835,52,594],[961,48,644],
+  [995,45,755],[919,43,810],[797,43,837],[705,43,816],
+  [620,43,756],[536,43,703],[440,43,705],[364,43,756],[289,43,816],
+  [195,43,837],[93,43,814],[22,37,926],[-92,34,966],
+  [-163,31,886],[-137,29,789],[-33,28,719],[-19,28,622],
+  [-123,28,542],[-237,30,574],[-321,30,528],[-332,30,424],
+  [-332,30,320],[-332,30,184],[-332,30,76],[-332,30,-13],
+  [-265,30,-97],[-183,30,-55],[-164,30,75],[-83,30,148],[0,30,99],
+]
 export const courses=[
   {id:'coast',name:'蔚蓝海岸',title:'AZURE COAST',key:'rushline:azure-coast:5315:1',points:controls},
   {id:'night',name:'夜雨高速',title:'NIGHT EXPRESS',key:'rushline:night-express:1',points:expressway},
+  {id:'ridge',name:'赤岩峡谷',title:'CRIMSON RIDGE',key:'rushline:crimson-ridge:1',points:ridge},
 ]
-export let course,LENGTH
+export let course,LENGTH,shortcuts,jumps
 let N,table
 export const LAPS = 2
 export const fromFinish = metres => LENGTH-metres
@@ -67,7 +87,17 @@ function buildTable(points){
     const a=table[(i+N-8)%N], b=table[(i+8)%N]
     table[i].k=(a.tx*b.tz-a.tz*b.tx)/(16*LENGTH/N)
   }
-  return {LENGTH,table}
+  const shortcuts=[],jumps=[]
+  if(points===ridge){
+    const atVertex=index=>curve.getLengths()[Math.round(index/points.length*curve.arcLengthDivisions)]
+    for(const [from,to,side] of [[7,14,1],[36,43,-1]]){
+      const start=atVertex(from),end=atVertex(to)
+      const [x,y,z]=points[from],length=Math.abs(x-points[to][0])
+      shortcuts.push({start,end,side,saved:end-start-length,x,y,z,tx:Math.sign(points[to][0]-x)})
+    }
+    jumps.push(atVertex(25),atVertex(55))
+  }
+  return {LENGTH,table,shortcuts,jumps}
 }
 const routes=new Map()
 export function setRoute(id){
@@ -75,16 +105,61 @@ export function setRoute(id){
   if(!routes.has(course))routes.set(course,buildTable(course.points))
   const route=routes.get(course)
   LENGTH=route.LENGTH
+  shortcuts=route.shortcuts
+  jumps=route.jumps
   table=route.table
   N=table.length
 }
 setRoute('coast')
-export function sample(d) {
-  const v=wrap(d)*N/LENGTH, i=Math.floor(v), t=v-i
+function crossing(d){
+  return shortcuts.find(f=>d>=f.start&&d<f.end)
+}
+// Timing, ranking and lap recording all use distance on the main road. The
+// derivative of the shortcut remap converts real metres to course progress.
+export function routeScale(d,cut){
+  if(!cut)return 1
+  d=wrap(d)
+  const f=crossing(d)
+  if(!f)return 1
+  const u=(d-f.start)/(f.end-f.start)
+  return 1-f.saved*6*u*(1-u)/(f.end-f.start)
+}
+export function sameRoad(a,b){
+  if(!!a.cut===!!b.cut)return true
+  const car=a.cut?a:b,main=sample(car.d),spur=sample(car.d,true)
+  return Math.hypot(main.x-spur.x,main.z-spur.z)<2
+}
+export const rampLength=32,rampSlope=.17
+export function sample(d,cut=false) {
+  d=wrap(d)
+  if(cut){
+    const f=crossing(d)
+    if(f){
+      const u=(d-f.start)/(f.end-f.start)
+      const along=d-f.start-f.saved*u*u*(3-2*u)
+      return {x:f.x+f.tx*along,y:f.y,z:f.z,tx:f.tx,tz:0,yaw:-f.tx*Math.PI/2,slope:0,k:0}
+    }
+  }
+  const v=d*N/LENGTH, i=Math.floor(v), t=v-i
   const a=table[i%N], b=table[(i+1)%N]
   const tx=lerp(a.tx,b.tx,t), tz=lerp(a.tz,b.tz,t)
-  return {x:lerp(a.x,b.x,t),y:lerp(a.y,b.y,t),z:lerp(a.z,b.z,t),
-    tx,tz,yaw:Math.atan2(-tx,-tz),slope:lerp(a.slope,b.slope,t),k:lerp(a.k,b.k,t)}
+  let y=lerp(a.y,b.y,t),slope=lerp(a.slope,b.slope,t)
+  for(const lip of jumps){
+    const offset=d-lip
+    if(offset< -rampLength||offset>=210)continue
+    const h=rampSlope*rampLength/2
+    if(offset<0){
+      const u=1+offset/rampLength
+      y+=h*u*u
+      slope+=rampSlope*u
+    }else{
+      const u=Math.max(0,(offset-145)/65)
+      y+=h*(1-u*u*(3-2*u))
+      slope-=h*6*u*(1-u)/65
+    }
+  }
+  return {x:lerp(a.x,b.x,t),y,z:lerp(a.z,b.z,t),
+    tx,tz,yaw:Math.atan2(-tx,-tz),slope,k:lerp(a.k,b.k,t)}
 }
 export function at(p,lateral=0,up=0,forward=0) {
   return new Vector3(p.x-p.tz*lateral+p.tx*forward,p.y+up+forward*p.slope,p.z+p.tx*lateral+p.tz*forward)
